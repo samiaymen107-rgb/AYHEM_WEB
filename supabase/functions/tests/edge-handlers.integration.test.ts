@@ -513,7 +513,7 @@ Deno.test("AYHEM model router: routes simple requests to 20B and complex request
     "custom-fast-model", "fast model server override");
   equal(selectAyhemModel("سؤال بسيط", (name: string) => name === "GROQ_MODEL" ? "legacy-fast-model" : undefined).model,
     "legacy-fast-model", "legacy GROQ_MODEL remains a fast-tier compatibility fallback");
-  assert(classifyAyhemRequest("اكتب دالة async وحلّل الخطأ").score >= 3, "code and debugging should trigger strong route");
+  equal(classifyAyhemRequest("write an async function and debug the error").tier, "strong", "code and debugging should trigger strong route");
 });
 
 Deno.test("AYHEM memory manager: session memory is ephemeral and project summary requires explicit tag", () => {
