@@ -429,7 +429,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
       const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-      const result = await client.ask(prompt, reasoningContext, localLearningContext);
+      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "");
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = false;
       const verification = verifyAyhemAnswer(prompt, result.output);
