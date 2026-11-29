@@ -457,7 +457,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
             : " لم يُعثر على سجلات ذاكرة ذات صلة.";
       shortTermTurns.push({ role: "user", content: prompt }, { role: "assistant", content: cleanOutput });
       if (shortTermTurns.length > 12) shortTermTurns.splice(0, shortTermTurns.length - 12);
-      status.textContent = "تم استلام الرد عبر " + (result.model || "النموذج المحدد") + (result.routingTier === "strong" ? " (المسار القوي 120B)." : " (المسار السريع 20B).") + memoryLabel;
+      status.textContent = "تم استلام الرد." + memoryLabel;
       feedbackPanel.hidden = false;
       feedbackStatus.textContent = automaticCorrectionSaved
         ? "تعلّم أيهم التصحيح تلقائياً وحفظه محلياً."
