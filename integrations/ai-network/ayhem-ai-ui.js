@@ -96,7 +96,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       });
       return saved;
     },
-    async ask(prompt, localLearningContext = "") {
+    async ask(prompt, reasoningContext = "", localLearningContext = "") {
       const session = await getAyhemSession();
       if (!session?.access_token) throw new Error("authentication_required");
       const controller = new AbortController();
@@ -135,6 +135,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         const { data, error } = await supabase.functions.invoke("ayhem-openai-chat", {
           body: {
             message: prompt,
+            reasoning_context: typeof reasoningContext === "string" ? reasoningContext.slice(0, 4000) : "",
             memory_context: memoryContext,
             local_learning_context: localLearningContext,
             memory_sharing_consent: allowMemorySharing,
@@ -422,16 +423,13 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         return;
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
-      const reasoningContext = buildAyhemReasoningContext(reasoningPlan);
-      const localLearningContext = learning.getRelevantContext(prompt);
-      const verificationContext = buildAyhemVerificationContext(prompt);
-      const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-      const combinedContext = [
-        reasoningContext,
-        verificationContext,
-        allowMemorySharing ? localLearningContext : "",
+      const reasoningContext = [
+        buildAyhemReasoningContext(reasoningPlan),
+        buildAyhemVerificationContext(prompt),
       ].filter(Boolean).join("\n\n");
-      const result = await client.ask(prompt, combinedContext);
+      const localLearningContext = learning.getRelevantContext(prompt);
+      const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
+      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "");
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = false;
       const verification = verifyAyhemAnswer(prompt, result.output);
