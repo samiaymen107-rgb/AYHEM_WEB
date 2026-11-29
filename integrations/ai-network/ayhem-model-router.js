@@ -22,7 +22,9 @@ export function classifyAyhemRequest(message) {
 
 export function selectAyhemModel(message, readEnv = () => undefined) {
   const route = classifyAyhemRequest(message);
-  const configured = route.tier === "strong" ? readEnv("GROQ_MODEL_STRONG") : readEnv("GROQ_MODEL_FAST");
+  const configured = route.tier === "strong"
+    ? readEnv("GROQ_MODEL_STRONG")
+    : readEnv("GROQ_MODEL_FAST") || readEnv("GROQ_MODEL");
   const model = typeof configured === "string" && configured.trim()
     ? configured.trim()
     : route.tier === "strong" ? "openai/gpt-oss-120b" : "openai/gpt-oss-20b";
