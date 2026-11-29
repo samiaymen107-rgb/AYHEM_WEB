@@ -10,6 +10,18 @@ function includes(source: string, fragment: string, message: string) {
   assert(source.includes(fragment), message);
 }
 
+Deno.test("AYHEM password recovery: throttles reset emails and reports password updates accurately", async () => {
+  const auth = await read("integrations/supabase/ayhem-auth-ui.js");
+  includes(auth, "const RECOVERY_REQUEST_COOLDOWN_MS = 30 * 60 * 1000", "Password reset requests must have a 30-minute client cooldown");
+  includes(auth, "function getRecoveryCooldownRemaining(email, now = Date.now())", "Cooldown must be checked per normalized email identity");
+  includes(auth, "if (recoveryRequestInFlight) return;", "Concurrent reset clicks in the same page must be ignored");
+  includes(auth, "setRecoveryAttemptTimestamp(email, attemptTimestamp)", "Reset attempt must be recorded before awaiting the network request");
+  includes(auth, "const rateLimited = error?.status === 429", "Rate-limit failures must retain the cooldown");
+  includes(auth, "await client.auth.updateUser({ password })", "Password reset must continue using the authenticated Supabase updateUser flow");
+  includes(auth, "تم تحديث كلمة المرور بنجاح، لكن تعذر إنهاء الجلسة تلقائياً", "Sign-out failure must not be misreported as a password update failure");
+  includes(auth, "renderSession(session)", "The UI must restore the actual session state if sign-out fails");
+});
+
 Deno.test("AI gateway: requires bearer authentication and POST", async () => {
   const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
   includes(source, 'req.method !== "POST"', "AI gateway must reject non-POST requests");
