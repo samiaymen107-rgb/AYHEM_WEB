@@ -237,11 +237,16 @@ Deno.test("AYHEM private knowledge: all selected Tesseract languages and AI opt-
   includes(library, "createWorker(languages.join(\"+\"), 1", "OCR must use all user-selected Tesseract languages");
   includes(library, "codes.length > 10", "OCR must cap the number of language models loaded in one operation");
   includes(html, 'value="ara+fra+eng"', "Arabic, French, and English must be the default language selection");
-  includes(ai, 'getElementById("ayhemUseKnowledgeInAI")?.checked === true', "Private extracted knowledge must require explicit user opt-in before AI use");
+  includes(ai, 'getElementById("ayhemUseKnowledgeInAI")?.checked === true', "All cloud memory must require explicit opt-in before AI use");
+  includes(ai, "if (allowMemorySharing) {", "Cloud memories must not even be read without consent");
+  includes(ai, "memorySharingDisabled: !allowMemorySharing", "The UI must distinguish disabled sharing from an empty memory result");
+  includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must not be sent without consent");
   includes(ai, "async function createSupabaseAIClient({ documentRef = globalThis.document } = {})", "AI client must receive its document reference explicitly");
   includes(ai, "clientFactory({ documentRef })", "The mounted UI document must be passed into the AI client factory");
-  includes(ai, 'startsWith("ayhem-private-file-library")', "Private file knowledge must be excluded from AI context by default");
-  includes(html, 'id="ayhemUseKnowledgeInAI" type="checkbox"', "A visible consent checkbox must control AI access");
+  includes(html, 'id="ayhemUseKnowledgeInAI" type="checkbox"', "A visible consent checkbox must control all memory sharing");
+  includes(html, "الموافقة مؤقتة لهذه الجلسة", "The consent label must explain session-only scope");
+  includes(html, "تُلغى عند تحديث الصفحة", "The consent label must disclose when session consent resets");
+  assert(!ai.includes('startsWith("ayhem-private-file-library")'), "The consent gate must cover all memory classes rather than filtering only private files");
 });
 
 Deno.test("AYHEM private knowledge bank: authenticated users can search saved knowledge", async () => {
@@ -267,4 +272,15 @@ Deno.test("AYHEM scanned PDF OCR: local bounded page rendering and private prove
   includes(capture, "source_page_numbers:", "Knowledge records must preserve source page provenance");
   includes(capture, "original_file_preserved: true", "Scanned PDF OCR must preserve the original file");
   assert(!library.includes("functions.invoke"), "Scanned PDF OCR must not call an AI/server parser");
+});
+
+Deno.test("AYHEM native Android: memory sharing is opt-in and memory deletion requires confirmation", async () => {
+  const source = await read("native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt");
+  includes(source, "var allowMemorySharing by remember { mutableStateOf(false) }", "Android memory sharing must default to disabled");
+  includes(source, "if (allowMemorySharing)", "Android must not attach memory context unless the user opts in");
+  includes(source, "onMemorySharingChange = { allowMemorySharing = it }", "Android consent checkbox must control memory sharing");
+  includes(source, "pendingDeleteId?.let", "Android deletion must be gated by a confirmation dialog");
+  includes(source, "AlertDialog(", "Android deletion confirmation must be visible");
+  includes(source, "onClick = { pendingDeleteId = item.id }", "Tapping delete must request confirmation rather than delete immediately");
+  includes(source, "onDelete(id)", "Deletion must occur only from the explicit confirmation action");
 });

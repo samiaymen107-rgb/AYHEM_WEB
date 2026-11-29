@@ -243,6 +243,7 @@ private fun MainShell(context: Context) {
     var session by remember { mutableStateOf(SecureTokenStore.read(context)) }
     val token = session?.accessToken
     var memories by remember { mutableStateOf(emptyList<MemoryItem>()) }
+    var allowMemorySharing by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -286,7 +287,13 @@ private fun MainShell(context: Context) {
             }
         }
         when (selected) {
-            "المساعد" -> AssistantScreen(token != null, memories, busy, onSend = { question, complete ->
+            "المساعد" -> AssistantScreen(
+                token != null,
+                memories,
+                busy,
+                allowMemorySharing,
+                onMemorySharingChange = { allowMemorySharing = it },
+                onSend = { question, complete ->
                 scope.launch {
                     busy = true
                     try {
@@ -296,9 +303,11 @@ private fun MainShell(context: Context) {
                             session = active
                             SecureTokenStore.save(context, active)
                         }
-                        val memoryContext = memories.take(50).joinToString("\n\n") {
-                            "العنوان: ${it.title}\nالتصنيف: ${it.category}\nالمحتوى: ${it.content}"
-                        }.take(10000)
+                        val memoryContext = if (allowMemorySharing) {
+                            memories.take(50).joinToString("\n\n") {
+                                "العنوان: ${it.title}\nالتصنيف: ${it.category}\nالمحتوى: ${it.content}"
+                            }.take(10000)
+                        } else ""
                         val answer = withContext(Dispatchers.IO) {
                             AyhemCloud.chat(active.accessToken, question, memoryContext)
                         }
@@ -370,6 +379,7 @@ private fun MemoryScreen(token: String?, memories: List<MemoryItem>, busy: Boole
     var title by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("عام") }
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Text("الذاكرة الرقمية", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         if (token == null) {
@@ -397,11 +407,27 @@ private fun MemoryScreen(token: String?, memories: List<MemoryItem>, busy: Boole
                             Text(item.content, color = Color(0xFFB7D5EA), fontSize = 12.sp)
                             Text(item.category, color = Cyan, fontSize = 10.sp)
                         }
-                        TextButton(onClick = { onDelete(item.id) }) { Text("حذف", color = Color(0xFFFF8A8A)) }
+                        TextButton(onClick = { pendingDeleteId = item.id }) { Text("حذف", color = Color(0xFFFF8A8A)) }
                     }
                 }
             }
             TextButton(onClick = onLogout) { Text("تسجيل الخروج") }
+        }
+        pendingDeleteId?.let { id ->
+            AlertDialog(
+                onDismissRequest = { pendingDeleteId = null },
+                title = { Text("تأكيد حذف المعلومة") },
+                text = { Text("هل تريد حذف هذا السجل نهائياً؟ لا يمكن التراجع عن هذا الإجراء.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingDeleteId = null
+                        onDelete(id)
+                    }) { Text("تأكيد الحذف", color = Color(0xFFFF8A8A)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDeleteId = null }) { Text("إلغاء") }
+                }
+            )
         }
         if (message.isNotBlank()) Text(message, color = Cyan, fontSize = 12.sp)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
@@ -434,6 +460,8 @@ private fun AssistantScreen(
     isSignedIn: Boolean,
     memories: List<MemoryItem>,
     busy: Boolean,
+    allowMemorySharing: Boolean,
+    onMemorySharingChange: (Boolean) -> Unit,
     onSend: (String, (String) -> Unit) -> Unit
 ) {
     data class ChatLine(val fromUser: Boolean, val text: String)
@@ -443,7 +471,11 @@ private fun AssistantScreen(
     }
     Column(Modifier.fillMaxSize()) {
         Text("المساعد الذكي", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(if (isSignedIn) "متصل بخدمة AYHEM السحابية وذاكرتك الخاصة" else "سجّل الدخول من تبويب الذاكرة لتفعيل المساعد", color = Cyan, fontSize = 12.sp)
+        Text(if (isSignedIn) "متصل بخدمة AYHEM السحابية" else "سجّل الدخول من تبويب الذاكرة لتفعيل المساعد", color = Cyan, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = allowMemorySharing, onCheckedChange = onMemorySharingChange)
+            Text("أوافق على إرسال مقتطفات من ذاكرتي إلى مزوّد الذكاء الاصطناعي. معطّل افتراضياً.", color = Color(0xFFB7D5EA), fontSize = 11.sp)
+        }
         Spacer(Modifier.height(10.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(chat) { line ->
@@ -477,6 +509,6 @@ private fun AssistantScreen(
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (busy) "جارٍ الاتصال..." else "إرسال إلى AYHEM") }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
-        Text("تُرسل الرسالة وسياق الذاكرة المختار إلى Edge Function مع جلسة حسابك.", color = Color(0xFF7898B4), fontSize = 10.sp)
+        Text(if (allowMemorySharing) "ستُرسل الرسالة ومقتطفات الذاكرة المختارة إلى خدمة AYHEM." else "لن تُرسل أي مقتطفات من الذاكرة؛ تُرسل رسالتك فقط.", color = Color(0xFF7898B4), fontSize = 10.sp)
     }
 }

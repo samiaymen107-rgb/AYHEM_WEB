@@ -185,6 +185,7 @@ main.app.chat-mode>.workspace>#screen-home{display:none!important}
     <div id="aiOutput" class="assistant-message" role="status"></div>
   </div>
   <section class="chat-composer" aria-label="إرسال رسالة">
+    <label class="memory-consent" for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" /> أوافق على إرسال مقتطفات ذات صلة من ذاكرتي السحابية وبنك ملفاتي الخاصة وتصحيحات التعلّم المحلي إلى مزوّد الذكاء الاصطناعي. معطّل افتراضياً؛ دون تفعيل لن تُرسل مقتطفات الذاكرة. الموافقة مؤقتة لهذه الجلسة وتُلغى عند تحديث الصفحة.</label>
     <textarea id="aiPrompt" aria-label="اكتب سؤالك" placeholder="اسأل أيهم..." maxlength="8000" rows="1"></textarea>
     <button class="chat-send" id="aiSendBtn" type="button" aria-label="إرسال الرسالة">↑</button>
     <p class="chat-disclaimer">قد يخطئ أيهم. تحقّق من المعلومات المهمة.</p>
@@ -193,7 +194,7 @@ main.app.chat-mode>.workspace>#screen-home{display:none!important}
 <section class="screen" id="screen-memory"><div class="screen-card"><div class="screen-heading"><h2>الذاكرة السحابية</h2><button class="back" data-go="home">الرئيسية</button></div><section class="panel auth-panel" aria-labelledby="memoryTitle">
       <h2 id="memoryTitle">الذاكرة السحابية / Cloud Memory</h2>
       <p id="memoryStatus" class="ai-status" role="status" aria-live="polite">سجّل الدخول لعرض الذاكرة أو إضافة سجل اختبار مستقل والتحقق من حفظه واسترجاعه. لا يُحذف أو يُعدّل أي سجل سابق.</p>
-      <label for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" /> أسمح لأيهم بإرسال مقتطفات ذات صلة من بنك معلوماتي الخاص إلى مزوّد الذكاء الاصطناعي عند الإجابة. معطّل افتراضياً ويُلغى عند تحديث الصفحة.</label>
+
       <div class="actions">
         <button class="secondary" id="memoryLoadBtn" type="button" disabled>عرض الذاكرة السحابية</button>
         <button class="primary" id="memoryRoundTripBtn" type="button" disabled>اختبار الحفظ والاسترجاع (إضافة سجل تجريبي)</button>
