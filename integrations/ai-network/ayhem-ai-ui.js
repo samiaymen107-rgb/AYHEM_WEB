@@ -252,6 +252,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   const learning = createAyhemLocalLearningStore();
   let activePrompt = "";
   let lastAssistantPrompt = "";
+  let activeMemoryUserId = null;
   // Session-only conversation memory; it is discarded on page reload and never persisted.
   const shortTermTurns = [];
 
@@ -344,7 +345,10 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     } catch (error) { feedbackStatus.textContent = String(error?.message || error); }
   });
 
-  const renderAuth = signedIn => {
+  const renderAuth = (signedIn, userId = null) => {
+    const nextUserId = signedIn && typeof userId === "string" ? userId : null;
+    if (nextUserId !== activeMemoryUserId) shortTermTurns.length = 0;
+    activeMemoryUserId = nextUserId;
     authenticated = Boolean(signedIn);
     send.disabled = sending;
     status.textContent = authenticated
@@ -535,11 +539,11 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   try {
     client = await withTimeout(clientFactory({ documentRef }), "supabase_client_init", 12000);
     if (typeof client.onAuthStateChange === "function") {
-      client.onAuthStateChange((_event, session) => renderAuth(Boolean(session?.access_token)));
+      client.onAuthStateChange((_event, session) => renderAuth(Boolean(session?.access_token), session?.user?.id));
     }
     const health = await withTimeout(client.health(), "supabase_session_check", 10000);
     initialized = true;
-    renderAuth(health.ready === true);
+    renderAuth(health.ready === true, health.session?.user?.id);
     return Object.freeze({ state: authenticated ? "authenticated" : "not-authenticated" });
   } catch (error) {
     initialized = false;
