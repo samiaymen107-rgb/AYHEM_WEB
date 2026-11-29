@@ -47,7 +47,7 @@ export function parseAyhemAutomaticCorrection(prompt) {
 
 export function parseAyhemExplicitProjectSummarySave(prompt) {
   if (typeof prompt !== "string") return null;
-  const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\\s+(?:ملخص|خلاصة)\\s+(?:المشروع|مشروع)\\s+(?:في\\s+الذاكرة\\s+السحابية\\s*)?[:：]\\s*([\\s\\S]{8,})$/u);
+  const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\s+(?:ملخص|خلاصة)\s+(?:المشروع|مشروع)\s+(?:في\s+الذاكرة\s+السحابية\s*)?[:：]\s*([\s\S]{8,})$/u);
   return match?.[1]?.trim() || null;
 }
 
