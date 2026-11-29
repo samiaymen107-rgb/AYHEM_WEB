@@ -23,7 +23,10 @@ const OWNER_TABLES = [
 ] as const;
 
 function json(body: unknown, status = 200, requestId?: string) {
-  return new Response(JSON.stringify(requestId ? { ...body as object, request_id: requestId } : body), {
+  const payload = requestId && body && typeof body === "object"
+    ? Object.assign({}, body, { request_id: requestId })
+    : body;
+  return new Response(JSON.stringify(payload), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
@@ -34,8 +37,20 @@ type DeletionDependencies = {
   createClient?: typeof createClient;
 };
 
+type StorageBucket = {
+  list: (path: string, options: {
+    limit: number;
+    offset: number;
+    sortBy: { column: string; order: "asc" };
+  }) => Promise<{
+    data: Array<{ name: string; id: string | null }> | null;
+    error: unknown | null;
+  }>;
+  remove: (paths: string[]) => Promise<{ error: unknown | null }>;
+};
+
 async function removeFolderContents(
-  storage: ReturnType<ReturnType<typeof createClient>["storage"]["from"]>,
+  storage: StorageBucket,
   prefix: string,
 ): Promise<void> {
   const pageSize = 100;
