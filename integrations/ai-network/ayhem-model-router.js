@@ -20,7 +20,8 @@ export function classifyAyhemRequest(message) {
   return Object.freeze({ tier: score >= 2 ? "strong" : "fast", score });
 }
 
-export function selectAyhemModel(message, readEnv = () => undefined) {
+/** @param {(name: string) => string | undefined} readEnv */
+export function selectAyhemModel(message, readEnv = (_name) => undefined) {
   const route = classifyAyhemRequest(message);
   const configured = route.tier === "strong"
     ? readEnv("GROQ_MODEL_STRONG")
