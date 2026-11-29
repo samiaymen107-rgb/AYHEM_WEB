@@ -245,6 +245,7 @@ Deno.test("AYHEM private knowledge: all selected Tesseract languages and AI opt-
   includes(ai, "clientFactory({ documentRef })", "The mounted UI document must be passed into the AI client factory");
   includes(html, 'id="ayhemUseKnowledgeInAI" type="checkbox"', "A visible consent checkbox must control all memory sharing");
   includes(html, "الموافقة مؤقتة لهذه الجلسة", "The consent label must explain session-only scope");
+  includes(html, "تُلغى عند تحديث الصفحة", "The consent label must disclose when session consent resets");
   assert(!ai.includes('startsWith("ayhem-private-file-library")'), "The consent gate must cover all memory classes rather than filtering only private files");
 });
 
