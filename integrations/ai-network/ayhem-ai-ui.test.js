@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRelevantMemoryContext, mountAyhemAIUI, parseAyhemExplicitMemorySave, parseAyhemAutomaticCorrection, cleanAyhemReply, getAyhemLocalGreeting } from "./ayhem-ai-ui.js";
+import { buildRelevantMemoryContext, mountAyhemAIUI, parseAyhemExplicitMemorySave, parseAyhemExplicitProjectSummarySave, parseAyhemAutomaticCorrection, cleanAyhemReply, getAyhemLocalGreeting } from "./ayhem-ai-ui.js";
 
 function fakeDocument() {
   const elements = Object.fromEntries(
@@ -252,4 +252,10 @@ test("answers greetings without calling the AI provider or consuming provider qu
   assert.equal(asked, false);
   assert.match(documentRef.elements.aiOutput.textContent, /أهلاً وسهلاً/);
   assert.match(documentRef.elements.aiConnectionStatus.textContent, /محلياً/);
+});
+
+
+test("explicit project summary save command creates a separate project-summary record", () => {
+  assert.equal(parseAyhemExplicitProjectSummarySave("احفظ ملخص المشروع في الذاكرة السحابية: ملخص مشروع AYHEM التجريبي."), "ملخص مشروع AYHEM التجريبي.");
+  assert.equal(parseAyhemExplicitProjectSummarySave("احفظ هذه المعلومة في الذاكرة السحابية: ملاحظة عادية."), null);
 });
