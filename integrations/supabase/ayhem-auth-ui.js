@@ -1,5 +1,5 @@
 import "./public-config.js";
-import { getAyhemSupabaseClient, signInAyhem, signOutAyhem, getAyhemSession } from "./ayhem-supabase-auth.js?v=20261124-2";
+import { getAyhemSupabaseClient, signInAyhem, signUpAyhem, signOutAyhem, getAyhemSession } from "./ayhem-supabase-auth.js?v=20261129-signup1";
 
 const byId = id => document.getElementById(id);
 const status = byId("authStatus");
@@ -7,7 +7,10 @@ const form = byId("authForm");
 const signOut = byId("authSignOut");
 const recoveryForm = byId("authRecoveryForm");
 const forgotButton = byId("authForgotPassword");
+const toggleModeButton = byId("authToggleMode");
+const signupConfirmWrap = byId("authSignupConfirmWrap");
 let recoveryMode = false;
+let signupMode = false;
 const RECOVERY_REQUEST_COOLDOWN_MS = 30 * 60 * 1000;
 const RECOVERY_REQUEST_STORAGE_PREFIX = "ayhem_auth_recovery_last_attempt_";
 let recoveryRequestInFlight = false;
@@ -66,6 +69,9 @@ function renderSession(session) {
   const signedIn = Boolean(session?.user);
   if (form) form.hidden = signedIn || recoveryMode;
   if (recoveryForm) recoveryForm.hidden = !recoveryMode;
+  if (signupConfirmWrap) signupConfirmWrap.hidden = !signupMode;
+  if (forgotButton) forgotButton.hidden = signupMode;
+  if (toggleModeButton) toggleModeButton.hidden = signedIn || recoveryMode;
   if (signOut) signOut.hidden = !signedIn || recoveryMode;
   window.dispatchEvent(new CustomEvent("ayhem:auth-session", {
     detail: { authenticated: signedIn }
@@ -95,18 +101,59 @@ async function initializeAuth() {
   }
 }
 
+toggleModeButton?.addEventListener("click", () => {
+  signupMode = !signupMode;
+  if (byId("authPassword")) byId("authPassword").setAttribute("autocomplete", signupMode ? "new-password" : "current-password");
+  if (signupConfirmWrap) signupConfirmWrap.hidden = !signupMode;
+  if (forgotButton) forgotButton.hidden = signupMode;
+  if (toggleModeButton) toggleModeButton.textContent = signupMode ? "لدي حساب بالفعل — تسجيل الدخول" : "إنشاء حساب جديد";
+  const submit = byId("authSubmit");
+  if (submit) submit.textContent = signupMode ? "إنشاء الحساب" : "تسجيل الدخول";
+  if (byId("authSignupConfirmPassword")) {
+    byId("authSignupConfirmPassword").required = signupMode;
+    byId("authSignupConfirmPassword").value = "";
+  }
+  showStatus(signupMode
+    ? "أدخل بريدك الإلكتروني وكلمة مرور من 8 أحرف على الأقل لإنشاء حساب جديد."
+    : "يمكنك تسجيل الدخول بحساب AYHEM الحالي.");
+});
+
 form?.addEventListener("submit", async event => {
   event.preventDefault();
   const email = byId("authEmail")?.value || "";
   const password = byId("authPassword")?.value || "";
   const submit = byId("authSubmit");
+  if (signupMode) {
+    const confirmation = byId("authSignupConfirmPassword")?.value || "";
+    if (password.length < 8) {
+      showStatus("كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.");
+      return;
+    }
+    if (password !== confirmation) {
+      showStatus("تأكيد كلمة المرور غير مطابق.");
+      return;
+    }
+  }
   if (submit) submit.disabled = true;
-  showStatus("جارٍ التحقق من بيانات الدخول...");
+  showStatus(signupMode ? "جارٍ إنشاء حساب AYHEM..." : "جارٍ التحقق من بيانات الدخول...");
   try {
-    await signInAyhem(email, password);
-    if (byId("authPassword")) byId("authPassword").value = "";
+    if (signupMode) {
+      const data = await signUpAyhem(email, password);
+      if (byId("authPassword")) byId("authPassword").value = "";
+      if (byId("authSignupConfirmPassword")) byId("authSignupConfirmPassword").value = "";
+      if (data.session) {
+        signupMode = false;
+        renderSession(data.session);
+        showStatus("تم إنشاء حساب AYHEM وتسجيل الدخول بنجاح.");
+      } else {
+        showStatus("تم إرسال طلب إنشاء الحساب. افحص بريدك الإلكتروني واضغط رابط التأكيد، ثم ارجع لتسجيل الدخول. إذا لم تجد الرسالة فتحقق من البريد غير المرغوب فيه.");
+      }
+    } else {
+      await signInAyhem(email, password);
+      if (byId("authPassword")) byId("authPassword").value = "";
+    }
   } catch (error) {
-    showStatus("فشل تسجيل الدخول: " + (error?.message || "تحقق من البريد وكلمة المرور"));
+    showStatus((signupMode ? "تعذر إنشاء الحساب: " : "فشل تسجيل الدخول: ") + (error?.message || "تحقق من البيانات وحاول مجدداً."));
   } finally {
     if (submit) submit.disabled = false;
   }
