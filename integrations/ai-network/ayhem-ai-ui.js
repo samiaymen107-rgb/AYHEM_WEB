@@ -106,10 +106,13 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         let memoryRecordsUsed = 0;
         let memoryReadError = false;
         let memoryReadErrorCode = "";
+        // Keep one consent snapshot for the entire request. It must remain in
+        // scope after the memory-read try/catch so response metadata is safe.
+        let allowMemorySharing = false;
         try {
           // Deny by default: do not even read cloud memories unless the user
           // explicitly opts in for this page session.
-          const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
+          allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
           if (allowMemorySharing) {
             const records = await memoryStore.list({ limit: 100 });
             memoryContext = buildRelevantMemoryContext(prompt, records);
@@ -134,7 +137,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
             message: prompt,
             memory_context: memoryContext,
             local_learning_context: localLearningContext,
-            memory_sharing_consent: documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true,
+            memory_sharing_consent: allowMemorySharing,
           },
           signal: controller.signal,
         });
