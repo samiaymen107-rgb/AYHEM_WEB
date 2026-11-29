@@ -228,6 +228,11 @@ main.app.chat-mode>.workspace>#screen-home{display:none!important}
         <input id="authPassword" type="password" autocomplete="current-password" required />
         <div class="actions"><button class="primary" id="authSubmit" type="submit">تسجيل الدخول</button></div>
         <div class="actions"><button class="secondary" id="authForgotPassword" type="button">نسيت كلمة المرور؟ / Forgot password</button></div>
+        <div id="authSignupConfirmWrap" hidden>
+          <label for="authSignupConfirmPassword">تأكيد كلمة المرور</label>
+          <input id="authSignupConfirmPassword" type="password" autocomplete="new-password" minlength="8" />
+        </div>
+        <div class="actions"><button class="secondary" id="authToggleMode" type="button">إنشاء حساب جديد</button></div>
       </form>
       <form id="authRecoveryForm" hidden>
         <label for="authNewPassword">كلمة المرور الجديدة</label>
