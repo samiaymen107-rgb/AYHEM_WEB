@@ -32,6 +32,10 @@ Deno.test("AI gateway: requires bearer authentication and POST", async () => {
 Deno.test("AI gateway: bounds memory context and does not auto-fallback to paid OpenAI", async () => {
   const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
   includes(source, 'body.memory_sharing_consent === true', "AI memory context must require explicit per-request consent");
+  includes(source, 'typeof body.reasoning_context === "string"', "Non-personal reasoning context must be accepted independently of memory consent");
+  includes(source, "body.reasoning_context.slice(0, 4000)", "Reasoning context must remain bounded");
+  includes(source, "if (reasoningContext) contextSections.push(", "Reasoning context must be included independently of private memory");
+  includes(source, "if (approvedPrivateContext) contextSections.push(", "Private context must remain a separate consent-gated section");
   includes(source, 'body.memory_sharing_consent === true && typeof body.memory_context === "string"',
     "Cloud memory context must be accepted only with explicit consent and a string payload");
   includes(source, "body.memory_context.slice(0, 10000)", "AI memory context must remain bounded");
