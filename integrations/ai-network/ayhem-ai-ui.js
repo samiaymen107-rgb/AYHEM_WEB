@@ -486,7 +486,10 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       const memoryAuditLabel = result.memoryWriteStatus === "not_performed_by_gateway"
         ? "بوابة AI لا تحفظ الذاكرة طويلة الأمد؛ هذا لا يغطي عمليات الحفظ المنفصلة في الواجهة."
         : "حالة حفظ الذاكرة: غير متاحة في سجل البوابة.";
-      status.textContent = "تم استلام الرد. " + providerLabel + " — " + routeLabel + " " + requestLabel + " " + memoryLabel + " " + memoryAuditLabel;
+      const technicalLabel = result.requestId
+        ? " " + providerLabel + " — " + routeLabel + " " + requestLabel + " " + memoryAuditLabel
+        : "";
+      status.textContent = "تم استلام الرد." + memoryLabel + technicalLabel;
       feedbackPanel.hidden = false;
       feedbackStatus.textContent = automaticCorrectionSaved
         ? "تعلّم أيهم التصحيح تلقائياً وحفظه محلياً."
