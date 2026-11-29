@@ -17,7 +17,7 @@ export function classifyAyhemRequest(message) {
   for (const pattern of complexityGroups) if (pattern.test(p)) score += 1;
   if (/\b(function|class|interface|async|await|SELECT|CREATE TABLE|stack trace)\b/u.test(text)) score += 2;
   if (text.split(/\n+/u).filter(line => line.trim()).length >= 12) score += 1;
-  return Object.freeze({ tier: score >= 3 ? "strong" : "fast", score });
+  return Object.freeze({ tier: score >= 2 ? "strong" : "fast", score });
 }
 
 export function selectAyhemModel(message, readEnv = () => undefined) {
