@@ -434,6 +434,7 @@ Deno.test("AYHEM memory-to-inference pipeline: relevant memory context reaches m
     const response = await aiHandler(request("https://local.test/ai", "POST", {
       message: prompt,
       memory_context: memoryContext,
+      memory_sharing_consent: true,
     }));
     equal(response.status, 200, "memory-to-inference handler status");
     const body = await response.json();
