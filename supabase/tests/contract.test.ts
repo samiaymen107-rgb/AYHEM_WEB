@@ -36,7 +36,7 @@ Deno.test("AI gateway: bounds memory context and does not auto-fallback to paid 
   includes(source, "body.reasoning_context.slice(0, 4000)", "Reasoning context must remain bounded");
   includes(source, "if (reasoningContext) contextSections.push(", "Reasoning context must be included independently of private memory");
   includes(source, "if (approvedPrivateContext) contextSections.push(", "Private context must remain a separate consent-gated section");
-  includes(source, 'body.memory_sharing_consent === true && typeof body.memory_context === "string"',
+  includes(source, 'memorySharingConsent && typeof body.memory_context === "string"',
     "Cloud memory context must be accepted only with explicit consent and a string payload");
   includes(source, "body.memory_context.slice(0, 10000)", "AI memory context must remain bounded");
   includes(source, 'memorySharingConsent && typeof body.local_learning_context === "string"',
