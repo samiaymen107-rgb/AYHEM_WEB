@@ -301,3 +301,18 @@ Deno.test("AYHEM native Android: memory sharing is opt-in and memory deletion re
   includes(source, "onClick = { pendingDeleteId = item.id }", "Tapping delete must request confirmation rather than delete immediately");
   includes(source, "onDelete(id)", "Deletion must occur only from the explicit confirmation action");
 });
+
+
+Deno.test("AI gateway: two-tier router and three-layer memory contracts", async () => {
+  const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
+  const router = await read("integrations/ai-network/ayhem-model-router.js");
+  const memory = await read("integrations/ai-network/ayhem-memory-context.js");
+  includes(router, "openai/gpt-oss-20b", "Fast tier must default to Groq GPT-OSS 20B");
+  includes(router, "openai/gpt-oss-120b", "Strong tier must default to Groq GPT-OSS 120B");
+  includes(source, "selectAyhemModel(message", "Gateway must select a model from the server-side router");
+  includes(source, "body.short_term_context.slice(0, 3000)", "Session memory must be bounded");
+  includes(source, "body.project_summary_context.slice(0, 3000)", "Project summary must be bounded");
+  includes(source, "memorySharingConsent && typeof body.project_summary_context === \"string\"", "Project summary must require explicit memory consent");
+  includes(memory, "project-summary", "Project summary must require an explicit record tag");
+  includes(memory, "buildAyhemShortTermContext", "Short-term memory builder must be available");
+});
