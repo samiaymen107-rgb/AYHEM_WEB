@@ -500,7 +500,8 @@ Deno.test("AYHEM reasoning core: offline planning, evidence boundaries, and boun
   const unknown = createAyhemReasoningPlan("؟") as { requires_clarification: boolean };
   equal(unknown.requires_clarification, true, "short ambiguous prompt needs clarification");
 });
-\n
+
+
 Deno.test("AYHEM model router: routes simple requests to 20B and complex requests to 120B", () => {
   const simple = selectAyhemModel("شنوة الطقس");
   equal(simple.tier, "fast", "simple route tier");
