@@ -40,6 +40,7 @@ async function removeFolderContents(
 ): Promise<void> {
   const pageSize = 100;
   let offset = 0;
+  const files: string[] = [];
   while (true) {
     const { data, error } = await storage.list(prefix, {
       limit: pageSize,
@@ -49,7 +50,6 @@ async function removeFolderContents(
     if (error) throw new Error("storage_list_failed");
 
     const entries = data ?? [];
-    const files: string[] = [];
     for (const entry of entries) {
       if (!entry?.name || entry.name === "." || entry.name === "..") continue;
       const path = prefix ? prefix + "/" + entry.name : entry.name;
@@ -59,12 +59,12 @@ async function removeFolderContents(
         files.push(path);
       }
     }
-    for (let i = 0; i < files.length; i += 100) {
-      const { error: removeError } = await storage.remove(files.slice(i, i + 100));
-      if (removeError) throw new Error("storage_remove_failed");
-    }
     if (entries.length < pageSize) break;
     offset += pageSize;
+  }
+  for (let i = 0; i < files.length; i += 100) {
+    const { error: removeError } = await storage.remove(files.slice(i, i + 100));
+    if (removeError) throw new Error("storage_remove_failed");
   }
 }
 
