@@ -239,6 +239,7 @@ Deno.test("AYHEM private knowledge: all selected Tesseract languages and AI opt-
   includes(html, 'value="ara+fra+eng"', "Arabic, French, and English must be the default language selection");
   includes(ai, 'getElementById("ayhemUseKnowledgeInAI")?.checked === true', "All cloud memory must require explicit opt-in before AI use");
   includes(ai, "if (allowMemorySharing) {", "Cloud memories must not even be read without consent");
+  includes(ai, "memorySharingDisabled: !allowMemorySharing", "The UI must distinguish disabled sharing from an empty memory result");
   includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must not be sent without consent");
   includes(ai, "async function createSupabaseAIClient({ documentRef = globalThis.document } = {})", "AI client must receive its document reference explicitly");
   includes(ai, "clientFactory({ documentRef })", "The mounted UI document must be passed into the AI client factory");
