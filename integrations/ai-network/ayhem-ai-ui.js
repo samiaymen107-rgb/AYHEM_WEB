@@ -11,7 +11,7 @@ function withTimeout(promise, label, ms = 10000) {
   ]).finally(() => clearTimeout(timer));
 }
 
-import { buildRelevantMemoryContext } from "./ayhem-memory-context.js";
+import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext, buildAyhemShortTermContext } from "./ayhem-memory-context.js";
 import { createAyhemLocalLearningStore } from "./ayhem-local-learning.js";
 import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "./ayhem-reasoning-core.js";
 import { buildAyhemVerificationContext, verifyAyhemAnswer } from "./ayhem-verification-core.js";
@@ -96,7 +96,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       });
       return saved;
     },
-    async ask(prompt, reasoningContext = "", localLearningContext = "") {
+    async ask(prompt, reasoningContext = "", localLearningContext = "", shortTermContext = "") {
       const session = await getAyhemSession();
       if (!session?.access_token) throw new Error("authentication_required");
       const controller = new AbortController();
@@ -104,6 +104,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       try {
         let memoryContext = "";
         let memoryRecordsUsed = 0;
+        let projectSummaryContext = "";
         let memoryReadError = false;
         let memoryReadErrorCode = "";
         // Keep one consent snapshot for the entire request. It must remain in
@@ -116,6 +117,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
           if (allowMemorySharing) {
             const records = await memoryStore.list({ limit: 100 });
             memoryContext = buildRelevantMemoryContext(prompt, records);
+            projectSummaryContext = buildAyhemProjectSummaryContext(records);
             memoryRecordsUsed = memoryContext
               ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
               : 0;
@@ -136,7 +138,9 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
           body: {
             message: prompt,
             reasoning_context: typeof reasoningContext === "string" ? reasoningContext.slice(0, 4000) : "",
+            short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
             memory_context: memoryContext,
+            project_summary_context: projectSummaryContext,
             local_learning_context: localLearningContext,
             memory_sharing_consent: allowMemorySharing,
           },
@@ -242,6 +246,8 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   const learning = createAyhemLocalLearningStore();
   let activePrompt = "";
   let lastAssistantPrompt = "";
+  // Session-only conversation memory; it is discarded on page reload and never persisted.
+  const shortTermTurns = [];
 
   const scrollConversationToLatest = () => {
     if (!conversation) return;
@@ -428,8 +434,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         buildAyhemVerificationContext(prompt),
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
+      const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
       const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "");
+      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "", shortTermContext);
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = false;
       const verification = verifyAyhemAnswer(prompt, result.output);
@@ -448,7 +455,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
           : result.memorySharingDisabled
             ? " لم تُقرأ الذاكرة ولم تُرسل لأن الموافقة غير مفعّلة."
             : " لم يُعثر على سجلات ذاكرة ذات صلة.";
-      status.textContent = "تم استلام الرد." + memoryLabel;
+      shortTermTurns.push({ role: "user", content: prompt }, { role: "assistant", content: cleanOutput });
+      if (shortTermTurns.length > 12) shortTermTurns.splice(0, shortTermTurns.length - 12);
+      status.textContent = "تم استلام الرد عبر " + (result.model || "النموذج المحدد") + (result.routingTier === "strong" ? " (المسار القوي 120B)." : " (المسار السريع 20B).") + memoryLabel;
       feedbackPanel.hidden = false;
       feedbackStatus.textContent = automaticCorrectionSaved
         ? "تعلّم أيهم التصحيح تلقائياً وحفظه محلياً."
