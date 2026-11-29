@@ -49,6 +49,19 @@ Deno.test("AI gateway: bounds memory context and does not auto-fallback to paid 
   includes(source, "لم يتم استدعاء أي مزوّد مدفوع", "Missing Groq must fail closed without paid fallback");
 });
 
+
+Deno.test("AI gateway: emits privacy-safe request tracing without persisting memory", async () => {
+  const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
+  includes(source, "crypto.randomUUID()", "Each accepted AI request must receive a unique trace ID");
+  includes(source, '"X-AYHEM-Request-ID": requestId', "Trace ID must be returned in a response header");
+  includes(source, 'event: "ayhem.ai.request"', "Gateway must emit structured request audit events");
+  includes(source, "router_invoked: true", "Successful model inference must record router invocation");
+  includes(source, "memory_context_included: memoryContextIncluded", "Audit must record only whether private context was included");
+  includes(source, 'memory_write_status: "not_performed_by_gateway"', "Gateway must explicitly state that it does not persist long-term memory");
+  assert(!source.includes("console.info(message"), "Audit logs must not include raw user messages");
+  assert(!source.includes("console.info(input"), "Audit logs must not include composed prompts or memory contents");
+});
+
 Deno.test("TinyFish runner: hard-disabled server-side in zero-cost mode", async () => {
   const source = await read("supabase/functions/ayhem-tinyfish-run/index.ts");
   includes(source, "zero_cost_policy", "TinyFish runner must identify the zero-cost policy");
