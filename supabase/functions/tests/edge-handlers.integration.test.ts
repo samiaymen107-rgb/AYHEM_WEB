@@ -525,6 +525,8 @@ Deno.test("AYHEM memory manager: session memory is ephemeral and project summary
     { title: "ordinary note", content: "NOT_A_PROJECT_SUMMARY", tags: ["note"] },
   ];
   const summary = buildAyhemProjectSummaryContext(records);
+  const longTerm = buildRelevantMemoryContext("project summary", records);
+  assert(!longTerm.includes("PROJECT_SUMMARY_CONTENT"), "project summary must stay separate from ordinary long-term retrieval");
   assert(summary.includes("PROJECT_SUMMARY_CONTENT"), "explicit project summary tag must be selected");
   assert(!summary.includes("NOT_A_PROJECT_SUMMARY"), "ordinary memories must not be promoted to project summary");
 });
