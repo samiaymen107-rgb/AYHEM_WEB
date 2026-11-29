@@ -315,4 +315,5 @@ Deno.test("AI gateway: two-tier router and three-layer memory contracts", async 
   includes(source, "memorySharingConsent && typeof body.project_summary_context === \"string\"", "Project summary must require explicit memory consent");
   includes(memory, "project-summary", "Project summary must require an explicit record tag");
   includes(memory, "buildAyhemShortTermContext", "Short-term memory builder must be available");
+  includes(await read("integrations/ai-network/ayhem-ai-ui.js"), "if (nextUserId !== activeMemoryUserId) shortTermTurns.length = 0", "Session memory must be cleared when the authenticated user changes");
 });
