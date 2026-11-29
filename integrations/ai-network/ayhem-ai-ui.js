@@ -130,7 +130,12 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         }
 
         const { data, error } = await supabase.functions.invoke("ayhem-openai-chat", {
-          body: { message: localLearningContext ? prompt + "\n\n" + localLearningContext : prompt, memory_context: memoryContext },
+          body: {
+            message: prompt,
+            memory_context: memoryContext,
+            local_learning_context: localLearningContext,
+            memory_sharing_consent: documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true,
+          },
           signal: controller.signal,
         });
         if (error) {
