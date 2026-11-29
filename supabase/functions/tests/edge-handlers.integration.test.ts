@@ -67,12 +67,14 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
       groqCalls++;
       equal(String(input), "https://api.groq.com/openai/v1/chat/completions", "AI must call Groq endpoint");
       const payload = JSON.parse(String(init?.body));
+      assert(payload.messages.some((m: {content:string}) => m.content.includes("REASONING_MARKER_AYHEM")), "non-personal reasoning context must reach Groq prompt");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("MEMORY_MARKER_AYHEM")), "approved cloud memory context must reach Groq prompt");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("LOCAL_LEARNING_MARKER_AYHEM")), "approved local learning context must reach Groq prompt");
       return Response.json({ choices: [{ message: { content: "AYHEM_RUNTIME_OK" } }] });
     };
     const aiResponse = await aiHandler(request("https://local.test/ai", "POST", {
       message: "اختبار التشغيل",
+      reasoning_context: "REASONING_MARKER_AYHEM",
       memory_context: "MEMORY_MARKER_AYHEM",
       local_learning_context: "LOCAL_LEARNING_MARKER_AYHEM",
       memory_sharing_consent: true,
@@ -157,6 +159,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
       if (isRateLimitRequest(input)) return allowedQuotaResponse();
       groqCalls++;
       const payload = JSON.parse(String(init?.body));
+      assert(payload.messages.some((m: {content:string}) => m.content.includes("REASONING_ALLOWED_WITHOUT_CONSENT")), "non-personal reasoning context must reach Groq without memory consent");
       assert(!payload.messages.some((m: {content:string}) =>
         m.content.includes("MUST_NOT_BE_SENT_CLOUD") || m.content.includes("MUST_NOT_BE_SENT_LOCAL")
       ), "unapproved memory data must not reach Groq");
@@ -164,6 +167,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
     };
     const response = await aiHandler(request("https://local.test/ai", "POST", {
       message: "سؤال دون موافقة",
+      reasoning_context: "REASONING_ALLOWED_WITHOUT_CONSENT",
       memory_context: "MUST_NOT_BE_SENT_CLOUD",
       local_learning_context: "MUST_NOT_BE_SENT_LOCAL",
       memory_sharing_consent: false,
