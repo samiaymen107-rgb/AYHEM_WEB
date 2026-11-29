@@ -237,11 +237,14 @@ Deno.test("AYHEM private knowledge: all selected Tesseract languages and AI opt-
   includes(library, "createWorker(languages.join(\"+\"), 1", "OCR must use all user-selected Tesseract languages");
   includes(library, "codes.length > 10", "OCR must cap the number of language models loaded in one operation");
   includes(html, 'value="ara+fra+eng"', "Arabic, French, and English must be the default language selection");
-  includes(ai, 'getElementById("ayhemUseKnowledgeInAI")?.checked === true', "Private extracted knowledge must require explicit user opt-in before AI use");
+  includes(ai, 'getElementById("ayhemUseKnowledgeInAI")?.checked === true', "All cloud memory must require explicit opt-in before AI use");
+  includes(ai, "if (allowMemorySharing) {", "Cloud memories must not even be read without consent");
+  includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must not be sent without consent");
   includes(ai, "async function createSupabaseAIClient({ documentRef = globalThis.document } = {})", "AI client must receive its document reference explicitly");
   includes(ai, "clientFactory({ documentRef })", "The mounted UI document must be passed into the AI client factory");
-  includes(ai, 'startsWith("ayhem-private-file-library")', "Private file knowledge must be excluded from AI context by default");
-  includes(html, 'id="ayhemUseKnowledgeInAI" type="checkbox"', "A visible consent checkbox must control AI access");
+  includes(html, 'id="ayhemUseKnowledgeInAI" type="checkbox"', "A visible consent checkbox must control all memory sharing");
+  includes(html, "الموافقة مؤقتة لهذه الجلسة", "The consent label must explain session-only scope");
+  assert(!ai.includes('startsWith("ayhem-private-file-library")'), "The consent gate must cover all memory classes rather than filtering only private files");
 });
 
 Deno.test("AYHEM private knowledge bank: authenticated users can search saved knowledge", async () => {
