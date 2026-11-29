@@ -509,9 +509,9 @@ Deno.test("AYHEM model router: routes simple requests to 20B and complex request
   const complex = selectAyhemModel("حلل وقارن بين البدائل، وصمّم خطة استراتيجية متعددة المراحل مع تقييم المخاطر والامتثال.");
   equal(complex.tier, "strong", "complex route tier");
   equal(complex.model, "openai/gpt-oss-120b", "complex route model");
-  equal(selectAyhemModel("سؤال بسيط", name => name === "GROQ_MODEL_FAST" ? "custom-fast-model" : undefined).model,
+  equal(selectAyhemModel("سؤال بسيط", (name: string) => name === "GROQ_MODEL_FAST" ? "custom-fast-model" : undefined).model,
     "custom-fast-model", "fast model server override");
-  equal(selectAyhemModel("سؤال بسيط", name => name === "GROQ_MODEL" ? "legacy-fast-model" : undefined).model,
+  equal(selectAyhemModel("سؤال بسيط", (name: string) => name === "GROQ_MODEL" ? "legacy-fast-model" : undefined).model,
     "legacy-fast-model", "legacy GROQ_MODEL remains a fast-tier compatibility fallback");
   assert(classifyAyhemRequest("اكتب دالة async وحلّل الخطأ").score >= 3, "code and debugging should trigger strong route");
 });
