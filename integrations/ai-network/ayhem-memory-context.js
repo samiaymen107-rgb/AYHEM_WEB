@@ -14,7 +14,7 @@ export function buildRelevantMemoryContext(prompt, records, { limit = 8, maxChar
   const terms = memoryTokens(prompt);
   if (!terms.length) return "";
 
-  const ranked = records.map(record => {
+  const ranked = records.filter(record => !(Array.isArray(record?.tags) && record.tags.some(tag => tag === "project-summary" || tag === "project_summary"))).map(record => {
     const title = typeof record?.title === "string" ? record.title : "";
     const content = typeof record?.content === "string" ? record.content : "";
     const tags = Array.isArray(record?.tags) ? record.tags.filter(tag => typeof tag === "string") : [];
