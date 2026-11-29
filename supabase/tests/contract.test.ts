@@ -31,7 +31,9 @@ Deno.test("AI gateway: requires bearer authentication and POST", async () => {
 
 Deno.test("AI gateway: bounds memory context and does not auto-fallback to paid OpenAI", async () => {
   const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
-  includes(source, 'body.memory_context.slice(0, 10000)', "AI memory context must remain bounded");
+  includes(source, 'body.memory_sharing_consent === true', "AI memory context must require explicit per-request consent");
+  includes(source, 'memoryContext.slice(0, 10000)', "AI memory context must remain bounded");
+  includes(source, 'localLearningContext.slice(0, 4000)', "Local learning context must remain bounded");
   includes(source, "if (response.status === 429)", "Groq rate-limit handling must remain explicit");
   includes(source, "لم يتم التحويل تلقائياً إلى OpenAI", "Groq quota failure must not trigger paid fallback");
   assert(!source.includes("openaiReply("), "AI gateway must not contain an active OpenAI provider implementation");
@@ -278,6 +280,7 @@ Deno.test("AYHEM native Android: memory sharing is opt-in and memory deletion re
   const source = await read("native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt");
   includes(source, "var allowMemorySharing by remember { mutableStateOf(false) }", "Android memory sharing must default to disabled");
   includes(source, "if (allowMemorySharing)", "Android must not attach memory context unless the user opts in");
+  includes(source, '.put("memory_sharing_consent", memorySharingConsent)', "Android must pass explicit consent to the server gateway");
   includes(source, "onMemorySharingChange = { allowMemorySharing = it }", "Android consent checkbox must control memory sharing");
   includes(source, "pendingDeleteId?.let", "Android deletion must be gated by a confirmation dialog");
   includes(source, "AlertDialog(", "Android deletion confirmation must be visible");

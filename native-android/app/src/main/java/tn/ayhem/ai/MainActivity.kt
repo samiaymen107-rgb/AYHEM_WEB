@@ -173,10 +173,11 @@ private object AyhemCloud {
         )
     }
 
-    fun chat(token: String, message: String, memoryContext: String): String {
+    fun chat(token: String, message: String, memoryContext: String, memorySharingConsent: Boolean): String {
         val body = JSONObject()
             .put("message", message)
             .put("memory_context", memoryContext.take(10000))
+            .put("memory_sharing_consent", memorySharingConsent)
             .toString()
         val raw = request("/functions/v1/ayhem-openai-chat", "POST", body, token)
         val result = JSONObject(raw)
@@ -309,7 +310,7 @@ private fun MainShell(context: Context) {
                             }.take(10000)
                         } else ""
                         val answer = withContext(Dispatchers.IO) {
-                            AyhemCloud.chat(active.accessToken, question, memoryContext)
+                            AyhemCloud.chat(active.accessToken, question, memoryContext, allowMemorySharing)
                         }
                         complete(answer)
                     } catch (e: Exception) {
