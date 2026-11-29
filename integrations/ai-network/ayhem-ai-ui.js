@@ -430,7 +430,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       if (explicitProjectSummary) {
         if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
         const saved = await client.saveMemory(explicitProjectSummary, ["user-memory", "explicit-save", "project-summary"]);
-        renderAyhemAssistantMessage(output, "تم حفظ ملخص المشروع في الذاكرة السحابية مع وسمه ليسترجع كملخص مشروع عند الموافقة على مشاركة الذاكرة.\\n\\n" + saved.content, documentRef);
+        renderAyhemAssistantMessage(output, "تم حفظ ملخص المشروع في الذاكرة السحابية مع وسمه ليسترجع كملخص مشروع عند الموافقة على مشاركة الذاكرة.\n\n" + saved.content, documentRef);
         scrollConversationToLatest();
         status.textContent = "تأكيد من قاعدة البيانات: أُنشئ سجل ملخص مشروع جديد لهذا الحساب.";
         feedbackPanel.hidden = true;
