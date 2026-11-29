@@ -21,7 +21,7 @@ function request(url: string, method: string, body?: unknown) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
-const envKeys = ["GROQ_API_KEY", "GROQ_MODEL_FAST", "GROQ_MODEL_STRONG", "OPENAI_API_KEY", "AYHEM_AI_PROVIDER", "TINYFISH_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
+const envKeys = ["GROQ_API_KEY", "GROQ_MODEL", "GROQ_MODEL_FAST", "GROQ_MODEL_STRONG", "OPENAI_API_KEY", "AYHEM_AI_PROVIDER", "TINYFISH_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
 function isRateLimitRequest(input: RequestInfo | URL) {
   return String(input).endsWith("/rest/v1/rpc/ayhem_consume_rate_limit");
 }
@@ -511,6 +511,8 @@ Deno.test("AYHEM model router: routes simple requests to 20B and complex request
   equal(complex.model, "openai/gpt-oss-120b", "complex route model");
   equal(selectAyhemModel("سؤال بسيط", name => name === "GROQ_MODEL_FAST" ? "custom-fast-model" : undefined).model,
     "custom-fast-model", "fast model server override");
+  equal(selectAyhemModel("سؤال بسيط", name => name === "GROQ_MODEL" ? "legacy-fast-model" : undefined).model,
+    "legacy-fast-model", "legacy GROQ_MODEL remains a fast-tier compatibility fallback");
   assert(classifyAyhemRequest("اكتب دالة async وحلّل الخطأ").score >= 3, "code and debugging should trigger strong route");
 });
 
