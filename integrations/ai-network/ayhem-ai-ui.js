@@ -45,6 +45,12 @@ export function parseAyhemAutomaticCorrection(prompt) {
   return match?.[1]?.trim() || null;
 }
 
+export function parseAyhemExplicitProjectSummarySave(prompt) {
+  if (typeof prompt !== "string") return null;
+  const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\\s+(?:ملخص|خلاصة)\\s+(?:المشروع|مشروع)\\s+(?:في\\s+الذاكرة\\s+السحابية\\s*)?[:：]\\s*([\\s\\S]{8,})$/u);
+  return match?.[1]?.trim() || null;
+}
+
 export function parseAyhemExplicitMemorySave(prompt) {
   if (typeof prompt !== "string") return null;
   const value = prompt.trim();
@@ -81,7 +87,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       const { data } = supabase.auth.onAuthStateChange((event, session) => callback(event, session));
       return () => data.subscription.unsubscribe();
     },
-    async saveMemory(content) {
+    async saveMemory(content, tags = ["user-memory", "explicit-save"]) {
       const session = await getAyhemSession();
       if (!session?.access_token || !session?.user?.id) throw new Error("authentication_required");
       const saved = await memoryStore.append({
@@ -91,7 +97,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         createdAt: new Date().toISOString(),
         status: "user_provided",
         source: "ayhem-explicit-chat-save",
-        tags: ["user-memory", "explicit-save"],
+        tags: Array.isArray(tags) ? tags.filter(tag => typeof tag === "string").slice(0, 8) : ["user-memory", "explicit-save"],
         confidence: 1,
       });
       return saved;
@@ -416,6 +422,18 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         automaticCorrectionSaved = learned.saved === true;
       }
       activePrompt = prompt;
+      const explicitProjectSummary = parseAyhemExplicitProjectSummarySave(prompt);
+      if (explicitProjectSummary) {
+        if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
+        const saved = await client.saveMemory(explicitProjectSummary, ["user-memory", "explicit-save", "project-summary"]);
+        renderAyhemAssistantMessage(output, "تم حفظ ملخص المشروع في الذاكرة السحابية مع وسمه ليسترجع كملخص مشروع عند الموافقة على مشاركة الذاكرة.\\n\\n" + saved.content, documentRef);
+        scrollConversationToLatest();
+        status.textContent = "تأكيد من قاعدة البيانات: أُنشئ سجل ملخص مشروع جديد لهذا الحساب.";
+        feedbackPanel.hidden = true;
+        reasoningPanel.hidden = true;
+        input.value = "";
+        return;
+      }
       const explicitMemory = parseAyhemExplicitMemorySave(prompt);
       if (explicitMemory) {
         if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
