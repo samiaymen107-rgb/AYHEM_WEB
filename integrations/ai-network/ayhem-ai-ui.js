@@ -107,15 +107,16 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         let memoryReadError = false;
         let memoryReadErrorCode = "";
         try {
-          const records = await memoryStore.list({ limit: 100 });
-          const allowPrivateKnowledge = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-          const eligibleRecords = allowPrivateKnowledge
-            ? records
-            : records.filter(record => !String(record?.source || "").startsWith("ayhem-private-file-library"));
-          memoryContext = buildRelevantMemoryContext(prompt, eligibleRecords);
-          memoryRecordsUsed = memoryContext
-            ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
-            : 0;
+          // Deny by default: do not even read cloud memories unless the user
+          // explicitly opts in for this page session.
+          const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
+          if (allowMemorySharing) {
+            const records = await memoryStore.list({ limit: 100 });
+            memoryContext = buildRelevantMemoryContext(prompt, records);
+            memoryRecordsUsed = memoryContext
+              ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
+              : 0;
+          }
         } catch (memoryError) {
           // Keep chat available, but preserve only a safe diagnostic identifier.
           // Never expose raw messages, tokens, user IDs, or memory contents.
@@ -416,7 +417,12 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       const reasoningContext = buildAyhemReasoningContext(reasoningPlan);
       const localLearningContext = learning.getRelevantContext(prompt);
       const verificationContext = buildAyhemVerificationContext(prompt);
-      const combinedContext = [reasoningContext, verificationContext, localLearningContext].filter(Boolean).join("\n\n");
+      const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
+      const combinedContext = [
+        reasoningContext,
+        verificationContext,
+        allowMemorySharing ? localLearningContext : "",
+      ].filter(Boolean).join("\n\n");
       const result = await client.ask(prompt, combinedContext);
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = false;
