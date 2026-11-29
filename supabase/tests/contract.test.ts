@@ -10,6 +10,19 @@ function includes(source: string, fragment: string, message: string) {
   assert(source.includes(fragment), message);
 }
 
+Deno.test("AYHEM signup: exposes email registration with password confirmation and verification redirect", async () => {
+  const auth = await read("integrations/supabase/ayhem-supabase-auth.js");
+  const ui = await read("integrations/supabase/ayhem-auth-ui.js");
+  const html = await read("index.html");
+  includes(auth, "auth.signUp({", "Account creation must use Supabase Auth signUp");
+  includes(auth, "options: { emailRedirectTo: redirectTo }", "Signup must return email confirmation to the canonical AYHEM site");
+  includes(ui, "password.length < 8", "Signup must enforce a minimum password length");
+  includes(ui, "password !== confirmation", "Signup must verify the confirmation password");
+  includes(ui, "await signUpAyhem(email, password)", "Signup UI must call the Supabase Auth adapter");
+  includes(html, 'id="authToggleMode"', "Account page must expose a signup mode toggle");
+  includes(html, 'id="authSignupConfirmPassword"', "Signup must expose password confirmation");
+});
+
 Deno.test("AYHEM password recovery: throttles reset emails and reports password updates accurately", async () => {
   const auth = await read("integrations/supabase/ayhem-auth-ui.js");
   includes(auth, "const RECOVERY_REQUEST_COOLDOWN_MS = 30 * 60 * 1000", "Password reset requests must have a 30-minute client cooldown");
