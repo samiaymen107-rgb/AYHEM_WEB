@@ -237,6 +237,16 @@ main.app.chat-mode>.workspace>#screen-home{display:none!important}
         <div class="actions"><button class="primary" id="authRecoverySubmit" type="submit">حفظ كلمة المرور الجديدة</button></div>
       </form>
       <button class="secondary" id="authSignOut" type="button" hidden>تسجيل الخروج</button>
+      <section id="accountDeletionSection" class="panel" hidden aria-labelledby="accountDeletionTitle">
+        <h3 id="accountDeletionTitle">حذف الحساب والبيانات</h3>
+        <p>هذا الإجراء نهائي. سيحذف سجلات حسابك وملفات مكتبتك الخاصة. قد تبقى نسخ احتياطية وفق دورات الاحتفاظ لدى مزوّدي الخدمة.</p>
+        <form id="accountDeletionForm">
+          <label for="accountDeletionPhrase">اكتب العبارة التالية حرفياً لتأكيد طلبك:</label>
+          <input id="accountDeletionPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE MY AYHEM ACCOUNT" required />
+          <div class="actions"><button class="secondary" id="accountDeletionSubmit" type="submit">حذف حسابي نهائياً</button></div>
+        </form>
+        <p id="accountDeletionStatus" class="ai-status" role="status" aria-live="polite">لن يبدأ الحذف قبل إدخال عبارة التأكيد والموافقة على نافذة التأكيد.</p>
+      </section>
     </section></div></section>
 </div>
 <nav class="bottom-nav" aria-label="التنقل الرئيسي">
@@ -280,6 +290,7 @@ navigate("ai");
 </script>
 <script type="module" src="AYHEM_MASTER_ORCHESTRATOR.js?v=20261125-single-screen"></script>
 <script type="module" src="./integrations/supabase/ayhem-auth-ui.js?v=20261124-groq1"></script>
+<script type="module" src="./integrations/supabase/ayhem-account-deletion.js?v=20261129-account-delete"></script>
 <script type="module" src="./integrations/supabase/ayhem-memory-ui.js?v=20261126-knowledge2"></script>
 <script type="module" src="./integrations/supabase/ayhem-file-library.js?v=20261126-scanned-pdf1"></script>
 <script type="module" src="./integrations/ai-network/ayhem-ai-ui.js?v=20261126-memory-reference-fix1"></script>
