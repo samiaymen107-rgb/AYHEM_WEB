@@ -167,7 +167,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
       const payload = JSON.parse(String(init?.body));
       assert(payload.messages.some((m: {content:string}) => m.content.includes("REASONING_ALLOWED_WITHOUT_CONSENT")), "non-personal reasoning context must reach Groq without memory consent");
       assert(!payload.messages.some((m: {content:string}) =>
-        m.content.includes("MUST_NOT_BE_SENT_CLOUD") || m.content.includes("MUST_NOT_BE_SENT_LOCAL")
+        m.content.includes("MUST_NOT_BE_SENT_CLOUD") || m.content.includes("MUST_NOT_BE_SENT_LOCAL") || m.content.includes("MUST_NOT_BE_SENT_PROJECT_SUMMARY")
       ), "unapproved memory data must not reach Groq");
       return Response.json({ choices: [{ message: { content: "NO_MEMORY_CONTEXT_OK" } }] });
     };
@@ -176,6 +176,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
       reasoning_context: "REASONING_ALLOWED_WITHOUT_CONSENT",
       memory_context: "MUST_NOT_BE_SENT_CLOUD",
       local_learning_context: "MUST_NOT_BE_SENT_LOCAL",
+      project_summary_context: "MUST_NOT_BE_SENT_PROJECT_SUMMARY",
       memory_sharing_consent: false,
     }));
     equal(response.status, 200, "no-consent AI status");
