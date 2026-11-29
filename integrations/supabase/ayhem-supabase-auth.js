@@ -27,6 +27,18 @@ export function getAyhemSupabaseClient(config = globalThis.window?.AYHEM_SUPABAS
   return client;
 }
 
+export async function signUpAyhem(email, password) {
+  if (!email?.trim() || !password) throw new Error("EMAIL_AND_PASSWORD_REQUIRED");
+  const redirectTo = "https://samiaymen107-rgb.github.io/AYHEM_WEB/";
+  const { data, error } = await getAyhemSupabaseClient().auth.signUp({
+    email: email.trim(),
+    password,
+    options: { emailRedirectTo: redirectTo },
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function signInAyhem(email, password) {
   if (!email?.trim() || !password) throw new Error("EMAIL_AND_PASSWORD_REQUIRED");
   const { data, error } = await getAyhemSupabaseClient().auth.signInWithPassword({
