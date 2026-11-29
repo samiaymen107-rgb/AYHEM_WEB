@@ -71,7 +71,7 @@ export function buildAyhemProjectSummaryContext(records, { maxChars = 3000 } = {
     "المصدر: " + String(record.source || "غير محدد").slice(0, 100),
     "مستوى الدليل: " + String(record.evidence_level || "unverified").slice(0, 60),
     "المحتوى: " + String(record.content || "").slice(0, 1200),
-  ].join("\\n")).join("\\n\\n");
+  ].join("\n")).join("\n\n");
   return sections.slice(0, Math.max(300, Math.min(3000, maxChars)));
 }
 
@@ -82,5 +82,5 @@ export function buildAyhemShortTermContext(turns, { maxTurns = 6, maxChars = 300
   const lines = selected.filter(turn =>
     (turn?.role === "user" || turn?.role === "assistant") && typeof turn?.content === "string"
   ).map(turn => (turn.role === "user" ? "المستخدم: " : "أيهم: ") + turn.content.trim().slice(0, 900));
-  return lines.join("\\n").slice(0, Math.max(300, Math.min(3000, maxChars)));
+  return lines.join("\n").slice(0, Math.max(300, Math.min(3000, maxChars)));
 }
