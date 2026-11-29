@@ -241,7 +241,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
   try {
-    const route = selectAyhemModel(message, (name) => Deno.env.get(name));
+    const route = selectAyhemModel(message, (name: string) => Deno.env.get(name));
     const result = await groqReply(groqKey!, input, controller.signal, route.model);
     return json({ reply: result.reply, provider, model: result.model, routing_tier: route.tier });
   } catch (error) {
