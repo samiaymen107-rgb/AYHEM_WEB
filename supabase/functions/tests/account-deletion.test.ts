@@ -34,6 +34,17 @@ Deno.test("Account deletion: cleans only owner-scoped records and private storag
   includes(source, "retryable: true", "Partial cleanup must be reported as retryable");
 });
 
+Deno.test("Account deletion: expired identity is blocked by restrictive table and Storage policies", async () => {
+  const migration = await read("supabase/migrations/202611290001_ayhem_reject_deleted_auth_users.sql");
+  includes(migration, "private.ayhem_auth_user_exists()", "Migration must provide a live-Auth-identity guard");
+  includes(migration, "from auth.users", "Guard must check the canonical Auth user row");
+  includes(migration, "as restrictive for all to authenticated", "All AYHEM tables must reject deleted identities");
+  includes(migration, "storage.objects", "Private Storage access must be guarded too");
+  includes(migration, "bucket_id <> 'ayhem-private-library'", "Storage guard must be scoped to the AYHEM private bucket");
+  includes(migration, "grant execute on function private.ayhem_auth_user_exists() to authenticated", "RLS roles must be able to evaluate the guard");
+  assert(!/grant\s+execute\s+on\s+function[^;]+\s+to\s+public/i.test(migration), "Guard must not be executable by PUBLIC");
+});
+
 Deno.test("Account deletion UI: requires exact phrase and server confirmation before local sign-out", async () => {
   const ui = await read("integrations/supabase/ayhem-account-deletion.js");
   includes(ui, 'phraseInput?.value !== REQUIRED_PHRASE', "UI must validate the explicit confirmation phrase");
