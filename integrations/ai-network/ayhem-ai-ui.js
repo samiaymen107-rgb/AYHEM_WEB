@@ -147,7 +147,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         }
         const reply = typeof data?.reply === "string" ? data.reply.trim() : "";
         if (!reply) throw new Error(data?.error || "لم يصل رد نصي من AYHEM.");
-        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode };
+        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing };
       } catch (error) {
         if (controller.signal.aborted) throw new Error("انتهت مهلة الواجهة بعد 30 ثانية. أعد المحاولة.");
         throw error;
@@ -439,7 +439,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         ? " تعذر قراءة الذاكرة؛ أُكملت المحادثة دون سياق ذاكرة. رمز التشخيص: " + safeMemoryErrorCode + "."
         : result.memoryRecordsUsed
           ? " استُخدمت " + result.memoryRecordsUsed + " سجلات ذاكرة ذات صلة."
-          : " لم يُعثر على سجلات ذاكرة ذات صلة.";
+          : result.memorySharingDisabled
+            ? " لم تُقرأ الذاكرة ولم تُرسل لأن الموافقة غير مفعّلة."
+            : " لم يُعثر على سجلات ذاكرة ذات صلة.";
       status.textContent = "تم استلام الرد." + memoryLabel;
       feedbackPanel.hidden = false;
       feedbackStatus.textContent = automaticCorrectionSaved
