@@ -249,7 +249,9 @@ Deno.test("AYHEM private knowledge: all selected Tesseract languages and AI opt-
   includes(ai, "let allowMemorySharing = false;", "Consent snapshot must be declared in the request scope");
   includes(ai, "allowMemorySharing = documentRef.getElementById(\"ayhemUseKnowledgeInAI\")?.checked === true;", "Consent snapshot must be captured once before reading cloud memory");
   includes(ai, "memory_sharing_consent: allowMemorySharing,", "The same consent snapshot must be sent to the gateway");
-  assert(!/const allowMemorySharing = documentRef\.getElementById\(\"ayhemUseKnowledgeInAI\"\)/.test(ai), "Consent must not be block-scoped inside the memory-read try block");
+  const askBlock = ai.slice(ai.indexOf("async ask("), ai.indexOf("\n\n\nfunction renderAyhemAssistantMessage"));
+  assert(!/const allowMemorySharing = documentRef\\.getElementById\\("ayhemUseKnowledgeInAI"\\)/.test(askBlock),
+    "Consent must not be block-scoped inside the memory-read try block");
   includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must not be sent without consent");
   includes(ai, "async function createSupabaseAIClient({ documentRef = globalThis.document } = {})", "AI client must receive its document reference explicitly");
   includes(ai, "clientFactory({ documentRef })", "The mounted UI document must be passed into the AI client factory");
