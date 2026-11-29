@@ -8,6 +8,55 @@ const signOut = byId("authSignOut");
 const recoveryForm = byId("authRecoveryForm");
 const forgotButton = byId("authForgotPassword");
 let recoveryMode = false;
+const RECOVERY_REQUEST_COOLDOWN_MS = 30 * 60 * 1000;
+const RECOVERY_REQUEST_STORAGE_PREFIX = "ayhem_auth_recovery_last_attempt_";
+let recoveryRequestInFlight = false;
+
+function getRecoveryStorageKey(email) {
+  let hash = 2166136261;
+  for (const char of email.trim().toLocaleLowerCase()) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  }
+  return RECOVERY_REQUEST_STORAGE_PREFIX + (hash >>> 0).toString(16);
+}
+
+function getRecoveryCooldownRemaining(email, now = Date.now()) {
+  try {
+    const key = getRecoveryStorageKey(email);
+    const timestamp = Number(window.localStorage.getItem(key));
+    if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now) {
+      window.localStorage.removeItem(key);
+      return 0;
+    }
+    const remaining = timestamp + RECOVERY_REQUEST_COOLDOWN_MS - now;
+    if (remaining <= 0) {
+      window.localStorage.removeItem(key);
+      return 0;
+    }
+    return remaining;
+  } catch {
+    return 0;
+  }
+}
+
+function setRecoveryAttemptTimestamp(email, timestamp) {
+  try {
+    window.localStorage.setItem(getRecoveryStorageKey(email), String(timestamp));
+  } catch {
+    // The in-flight guard still prevents duplicate requests in this page.
+  }
+}
+
+function clearRecoveryAttemptTimestamp(email, timestamp) {
+  try {
+    const key = getRecoveryStorageKey(email);
+    if (window.localStorage.getItem(key) === String(timestamp)) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage may be unavailable in restricted browser contexts.
+  }
+}
 
 function showStatus(message) {
   if (status) status.textContent = message;
@@ -64,23 +113,38 @@ form?.addEventListener("submit", async event => {
 });
 
 forgotButton?.addEventListener("click", async () => {
+  if (recoveryRequestInFlight) return;
   const email = byId("authEmail")?.value?.trim() || "";
   if (!email) {
     showStatus("أدخل بريدك الإلكتروني أولاً، ثم اضغط نسيت كلمة المرور.");
     byId("authEmail")?.focus();
     return;
   }
+
+  const remaining = getRecoveryCooldownRemaining(email);
+  if (remaining > 0) {
+    showStatus("تم إرسال طلب استعادة حديثاً. انتظر نحو " + Math.ceil(remaining / 60000) + " دقيقة قبل طلب رسالة أخرى.");
+    return;
+  }
+
+  recoveryRequestInFlight = true;
   forgotButton.disabled = true;
+  const attemptTimestamp = Date.now();
+  setRecoveryAttemptTimestamp(email, attemptTimestamp);
   showStatus("جارٍ إرسال طلب استعادة كلمة المرور...");
   try {
     const client = getAyhemSupabaseClient();
     const redirectTo = "https://samiaymen107-rgb.github.io/AYHEM_WEB/";
     const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) throw error;
-    showStatus("إذا كان البريد مرتبطاً بحساب في AYHEM، فستصلك رسالة استعادة. تحقق من الوارد والرسائل غير المرغوب فيها.");
+    showStatus("إذا كان البريد مرتبطاً بحساب في AYHEM، فستصلك رسالة استعادة. تحقق من الوارد والرسائل غير المرغوب فيها. لتجنب حظر البريد، لا تطلب رسالة أخرى قبل مرور 30 دقيقة.");
   } catch (error) {
+    const rateLimited = error?.status === 429 ||
+      /rate.?limit|over_email_send_rate_limit/i.test(String(error?.code || "") + " " + String(error?.message || ""));
+    if (!rateLimited) clearRecoveryAttemptTimestamp(email, attemptTimestamp);
     showStatus("تعذر إرسال طلب الاستعادة: " + (error?.message || "خطأ غير معروف"));
   } finally {
+    recoveryRequestInFlight = false;
     forgotButton.disabled = false;
   }
 });
@@ -104,13 +168,18 @@ recoveryForm?.addEventListener("submit", async event => {
     const client = getAyhemSupabaseClient();
     const { error } = await client.auth.updateUser({ password });
     if (error) throw error;
+
     recoveryMode = false;
-    await signOutAyhem();
     recoveryForm.reset();
-    if (form) form.hidden = false;
-    if (recoveryForm) recoveryForm.hidden = true;
-    if (signOut) signOut.hidden = true;
-    showStatus("تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.");
+    try {
+      await signOutAyhem();
+      renderSession(null);
+      showStatus("تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.");
+    } catch (signOutError) {
+      const session = await getAyhemSession().catch(() => null);
+      renderSession(session);
+      showStatus("تم تحديث كلمة المرور بنجاح، لكن تعذر إنهاء الجلسة تلقائياً. سجّل الخروج يدوياً قبل إعادة الدخول.");
+    }
   } catch (error) {
     showStatus("تعذر تحديث كلمة المرور: " + (error?.message || "قد يكون رابط الاستعادة منتهياً أو غير صالح."));
   } finally {
