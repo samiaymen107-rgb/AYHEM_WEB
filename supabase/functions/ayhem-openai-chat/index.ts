@@ -182,12 +182,18 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "طريقة الطلب غير مدعومة." }, 405);
 
+  const requestId = crypto.randomUUID();
+  const respond = (data: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
+    json({ ...data, request_id: requestId }, status, { "X-AYHEM-Request-ID": requestId, ...extraHeaders });
+  const audit = (fields: Record<string, unknown>) => console.info(JSON.stringify({
+    event: "ayhem.ai.request", request_id: requestId, ...fields,
+  }));
   const authorization = req.headers.get("Authorization") ?? "";
-  if (!authorization.startsWith("Bearer ")) return json({ error: "انتهت جلسة الدخول. سجّل الدخول مجدداً." }, 401);
+  if (!authorization.startsWith("Bearer ")) return respond({ error: "انتهت جلسة الدخول. سجّل الدخول مجدداً." }, 401);
 
   let body: Record<string, unknown>;
   try { body = await req.json(); }
-  catch { return json({ error: "تعذّر قراءة الرسالة المرسلة. أعد المحاولة." }, 400); }
+  catch { audit({ outcome: "invalid_json" }); return respond({ error: "تعذّر قراءة الرسالة المرسلة. أعد المحاولة." }, 400); }
 
   const message = typeof body.message === "string" ? body.message.trim() : "";
   // Memory sharing is opt-in per request. Missing, false, or malformed consent
@@ -203,16 +209,18 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     ? body.project_summary_context.slice(0, 3000) : "";
   const localLearningContext = memorySharingConsent && typeof body.local_learning_context === "string"
     ? body.local_learning_context.slice(0, 4000) : "";
-  if (!message || message.length > 6000) return json({ error: "اكتب رسالة غير فارغة ولا تتجاوز 6000 حرف." }, 400);
+  if (!message || message.length > 6000) return respond({ error: "اكتب رسالة غير فارغة ولا تتجاوز 6000 حرف." }, 400);
 
   // The quota is consumed for every valid request, including deterministic core replies.
   // The RPC receives the caller JWT and a publishable/anon key only; never use a service-role key.
   const quota = await consumeRateLimit(authorization, dependencies);
   if (!quota) {
-    return json({ error: "تعذّر التحقق من حد الاستخدام حالياً. أعد المحاولة لاحقاً." }, 503);
+    audit({ outcome: "quota_check_failed", memory_consent: memorySharingConsent, memory_write_status: "not_performed_by_gateway" });
+    return respond({ error: "تعذّر التحقق من حد الاستخدام حالياً. أعد المحاولة لاحقاً." }, 503);
   }
   if (!quota.allowed) {
-    return json({
+    audit({ outcome: "quota_denied", memory_consent: memorySharingConsent, memory_write_status: "not_performed_by_gateway" });
+    return respond({
       error: "بلغت حد الطلبات المؤقت. انتظر قليلاً ثم أعد المحاولة.",
       remaining: 0,
       reset_at: quota.resetAt,
@@ -222,13 +230,17 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
 
   const coreReply = getAyhemCoreReply(message);
   if (coreReply) {
-    return json({ reply: coreReply, provider: "ayhem-core", model: "ayhem-deterministic-v1" });
+    audit({ provider: "ayhem-core", model: "ayhem-deterministic-v1", router_invoked: false, routing_tier: "not_applicable", memory_consent: memorySharingConsent, memory_context_included: false, memory_write_status: "not_performed_by_gateway", outcome: "success" });
+    return respond({ reply: coreReply, provider: "ayhem-core", model: "ayhem-deterministic-v1", router_invoked: false, routing_tier: "not_applicable", memory_context_included: false, memory_write_status: "not_performed_by_gateway" });
   }
 
   const groqKey = Deno.env.get("GROQ_API_KEY");
   // Zero-cost policy: Groq is the only permitted remote provider. Never call OpenAI or any paid fallback.
   const provider = groqKey ? "groq" : null;
-  if (!provider) return json({ error: "خدمة Groq المجانية غير مهيّأة؛ لم يتم استدعاء أي مزوّد مدفوع." }, 503);
+  if (!provider) {
+    audit({ provider: null, router_invoked: false, routing_tier: "not_selected", memory_consent: memorySharingConsent, memory_context_included: false, memory_write_status: "not_performed_by_gateway", outcome: "provider_not_configured" });
+    return respond({ error: "خدمة Groq المجانية غير مهيّأة؛ لم يتم استدعاء أي مزوّد مدفوع.", router_invoked: false, routing_tier: "not_selected", memory_write_status: "not_performed_by_gateway" }, 503);
+  }
 
   const approvedPrivateContext = [memoryContext, projectSummaryContext, localLearningContext].filter(Boolean).join("\n\n");
   const contextSections = [];
@@ -240,14 +252,21 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     : message;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
+  let route: ReturnType<typeof selectAyhemModel> | null = null;
+  const memoryContextIncluded = Boolean(approvedPrivateContext);
   try {
-    const route = selectAyhemModel(message, (name: string) => Deno.env.get(name));
+    route = selectAyhemModel(message, (name: string) => Deno.env.get(name));
     const result = await groqReply(groqKey!, input, controller.signal, route.model);
-    return json({ reply: result.reply, provider, model: result.model, routing_tier: route.tier });
+    audit({ provider, model: result.model, router_invoked: true, routing_tier: route.tier, memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "success" });
+    return respond({ reply: result.reply, provider, model: result.model, routing_tier: route.tier, router_invoked: true, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway" });
   } catch (error) {
-    if (controller.signal.aborted) return json({ error: "انتهت مهلة الاتصال بعد 25 ثانية. أعد المحاولة." }, 504);
+    if (controller.signal.aborted) {
+      audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "timeout" });
+      return respond({ error: "انتهت مهلة الاتصال بعد 25 ثانية. أعد المحاولة.", provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 504);
+    }
+    audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "upstream_error" });
     const message = error instanceof Error ? error.message : String(error || "تعذّر إكمال طلب الذكاء الاصطناعي.");
-    return json({ error: message.slice(0, 400) }, 502);
+    return respond({ error: message.slice(0, 400), provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 502);
   } finally {
     clearTimeout(timeout);
   }
