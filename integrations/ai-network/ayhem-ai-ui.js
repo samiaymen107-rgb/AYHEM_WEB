@@ -11,7 +11,7 @@ function withTimeout(promise, label, ms = 10000) {
   ]).finally(() => clearTimeout(timer));
 }
 
-import { buildRelevantMemoryContext } from "./ayhem-memory-context.js";
+import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext, buildAyhemShortTermContext } from "./ayhem-memory-context.js";
 import { createAyhemLocalLearningStore } from "./ayhem-local-learning.js";
 import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "./ayhem-reasoning-core.js";
 import { buildAyhemVerificationContext, verifyAyhemAnswer } from "./ayhem-verification-core.js";
@@ -42,6 +42,12 @@ export function getAyhemLocalGreeting(prompt) {
 export function parseAyhemAutomaticCorrection(prompt) {
   if (typeof prompt !== "string") return null;
   const match = prompt.trim().match(/^(?:تصحيح|التصحيح|أقصد|بل الصحيح|لا،? الصحيح)\s*[:：،-]?\s*([\s\S]{3,})$/u);
+  return match?.[1]?.trim() || null;
+}
+
+export function parseAyhemExplicitProjectSummarySave(prompt) {
+  if (typeof prompt !== "string") return null;
+  const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\s+(?:ملخص|خلاصة)\s+(?:المشروع|مشروع)\s+(?:في\s+الذاكرة\s+السحابية\s*)?[:：]\s*([\s\S]{8,})$/u);
   return match?.[1]?.trim() || null;
 }
 
@@ -81,7 +87,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       const { data } = supabase.auth.onAuthStateChange((event, session) => callback(event, session));
       return () => data.subscription.unsubscribe();
     },
-    async saveMemory(content) {
+    async saveMemory(content, tags = ["user-memory", "explicit-save"]) {
       const session = await getAyhemSession();
       if (!session?.access_token || !session?.user?.id) throw new Error("authentication_required");
       const saved = await memoryStore.append({
@@ -91,12 +97,12 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         createdAt: new Date().toISOString(),
         status: "user_provided",
         source: "ayhem-explicit-chat-save",
-        tags: ["user-memory", "explicit-save"],
+        tags: Array.isArray(tags) ? tags.filter(tag => typeof tag === "string").slice(0, 8) : ["user-memory", "explicit-save"],
         confidence: 1,
       });
       return saved;
     },
-    async ask(prompt, reasoningContext = "", localLearningContext = "") {
+    async ask(prompt, reasoningContext = "", localLearningContext = "", shortTermContext = "") {
       const session = await getAyhemSession();
       if (!session?.access_token) throw new Error("authentication_required");
       const controller = new AbortController();
@@ -104,6 +110,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       try {
         let memoryContext = "";
         let memoryRecordsUsed = 0;
+        let projectSummaryContext = "";
         let memoryReadError = false;
         let memoryReadErrorCode = "";
         // Keep one consent snapshot for the entire request. It must remain in
@@ -116,6 +123,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
           if (allowMemorySharing) {
             const records = await memoryStore.list({ limit: 100 });
             memoryContext = buildRelevantMemoryContext(prompt, records);
+            projectSummaryContext = buildAyhemProjectSummaryContext(records);
             memoryRecordsUsed = memoryContext
               ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
               : 0;
@@ -136,7 +144,9 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
           body: {
             message: prompt,
             reasoning_context: typeof reasoningContext === "string" ? reasoningContext.slice(0, 4000) : "",
+            short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
             memory_context: memoryContext,
+            project_summary_context: projectSummaryContext,
             local_learning_context: localLearningContext,
             memory_sharing_consent: allowMemorySharing,
           },
@@ -156,7 +166,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         }
         const reply = typeof data?.reply === "string" ? data.reply.trim() : "";
         if (!reply) throw new Error(data?.error || "لم يصل رد نصي من AYHEM.");
-        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing };
+        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing, routingTier: typeof data.routing_tier === "string" ? data.routing_tier : "fast" };
       } catch (error) {
         if (controller.signal.aborted) throw new Error("انتهت مهلة الواجهة بعد 30 ثانية. أعد المحاولة.");
         throw error;
@@ -242,6 +252,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   const learning = createAyhemLocalLearningStore();
   let activePrompt = "";
   let lastAssistantPrompt = "";
+  let activeMemoryUserId = null;
+  // Session-only conversation memory; it is discarded on page reload and never persisted.
+  const shortTermTurns = [];
 
   const scrollConversationToLatest = () => {
     if (!conversation) return;
@@ -332,7 +345,10 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     } catch (error) { feedbackStatus.textContent = String(error?.message || error); }
   });
 
-  const renderAuth = signedIn => {
+  const renderAuth = (signedIn, userId = null) => {
+    const nextUserId = signedIn && typeof userId === "string" ? userId : null;
+    if (nextUserId !== activeMemoryUserId) shortTermTurns.length = 0;
+    activeMemoryUserId = nextUserId;
     authenticated = Boolean(signedIn);
     send.disabled = sending;
     status.textContent = authenticated
@@ -410,6 +426,18 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         automaticCorrectionSaved = learned.saved === true;
       }
       activePrompt = prompt;
+      const explicitProjectSummary = parseAyhemExplicitProjectSummarySave(prompt);
+      if (explicitProjectSummary) {
+        if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
+        const saved = await client.saveMemory(explicitProjectSummary, ["user-memory", "explicit-save", "project-summary"]);
+        renderAyhemAssistantMessage(output, "تم حفظ ملخص المشروع في الذاكرة السحابية مع وسمه ليسترجع كملخص مشروع عند الموافقة على مشاركة الذاكرة.\n\n" + saved.content, documentRef);
+        scrollConversationToLatest();
+        status.textContent = "تأكيد من قاعدة البيانات: أُنشئ سجل ملخص مشروع جديد لهذا الحساب.";
+        feedbackPanel.hidden = true;
+        reasoningPanel.hidden = true;
+        input.value = "";
+        return;
+      }
       const explicitMemory = parseAyhemExplicitMemorySave(prompt);
       if (explicitMemory) {
         if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
@@ -428,8 +456,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         buildAyhemVerificationContext(prompt),
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
+      const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
       const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "");
+      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "", shortTermContext);
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = false;
       const verification = verifyAyhemAnswer(prompt, result.output);
@@ -448,6 +477,8 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
           : result.memorySharingDisabled
             ? " لم تُقرأ الذاكرة ولم تُرسل لأن الموافقة غير مفعّلة."
             : " لم يُعثر على سجلات ذاكرة ذات صلة.";
+      shortTermTurns.push({ role: "user", content: prompt }, { role: "assistant", content: cleanOutput });
+      if (shortTermTurns.length > 12) shortTermTurns.splice(0, shortTermTurns.length - 12);
       status.textContent = "تم استلام الرد." + memoryLabel;
       feedbackPanel.hidden = false;
       feedbackStatus.textContent = automaticCorrectionSaved
@@ -508,11 +539,11 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   try {
     client = await withTimeout(clientFactory({ documentRef }), "supabase_client_init", 12000);
     if (typeof client.onAuthStateChange === "function") {
-      client.onAuthStateChange((_event, session) => renderAuth(Boolean(session?.access_token)));
+      client.onAuthStateChange((_event, session) => renderAuth(Boolean(session?.access_token), session?.user?.id));
     }
     const health = await withTimeout(client.health(), "supabase_session_check", 10000);
     initialized = true;
-    renderAuth(health.ready === true);
+    renderAuth(health.ready === true, health.session?.user?.id);
     return Object.freeze({ state: authenticated ? "authenticated" : "not-authenticated" });
   } catch (error) {
     initialized = false;

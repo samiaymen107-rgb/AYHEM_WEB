@@ -14,7 +14,7 @@ export function buildRelevantMemoryContext(prompt, records, { limit = 8, maxChar
   const terms = memoryTokens(prompt);
   if (!terms.length) return "";
 
-  const ranked = records.map(record => {
+  const ranked = records.filter(record => !(Array.isArray(record?.tags) && record.tags.some(tag => tag === "project-summary" || tag === "project_summary"))).map(record => {
     const title = typeof record?.title === "string" ? record.title : "";
     const content = typeof record?.content === "string" ? record.content : "";
     const tags = Array.isArray(record?.tags) ? record.tags.filter(tag => typeof tag === "string") : [];
@@ -53,4 +53,34 @@ export function buildRelevantMemoryContext(prompt, records, { limit = 8, maxChar
   return sections.length
     ? prefix + sections.join("\n\n")
     : "";
+}
+
+
+/**
+ * Build an explicit project-summary layer from records the user has labelled.
+ * No record is promoted automatically: only tags project-summary/project_summary qualify.
+ */
+export function buildAyhemProjectSummaryContext(records, { maxChars = 3000 } = {}) {
+  if (!Array.isArray(records)) return "";
+  const selected = records.filter(record => Array.isArray(record?.tags) &&
+    record.tags.some(tag => tag === "project-summary" || tag === "project_summary"));
+  if (!selected.length) return "";
+  const sections = selected.slice(0, 3).map(record => [
+    "[ملخص مشروع محفوظ صراحة]",
+    "العنوان: " + String(record.title || "دون عنوان").slice(0, 200),
+    "المصدر: " + String(record.source || "غير محدد").slice(0, 100),
+    "مستوى الدليل: " + String(record.evidence_level || "unverified").slice(0, 60),
+    "المحتوى: " + String(record.content || "").slice(0, 1200),
+  ].join("\n")).join("\n\n");
+  return sections.slice(0, Math.max(300, Math.min(3000, maxChars)));
+}
+
+/** Session-only short memory. Callers own the turn buffer; nothing is persisted. */
+export function buildAyhemShortTermContext(turns, { maxTurns = 6, maxChars = 3000 } = {}) {
+  if (!Array.isArray(turns)) return "";
+  const selected = turns.slice(-Math.max(1, Math.min(10, maxTurns)));
+  const lines = selected.filter(turn =>
+    (turn?.role === "user" || turn?.role === "assistant") && typeof turn?.content === "string"
+  ).map(turn => (turn.role === "user" ? "المستخدم: " : "أيهم: ") + turn.content.trim().slice(0, 900));
+  return lines.join("\n").slice(0, Math.max(300, Math.min(3000, maxChars)));
 }

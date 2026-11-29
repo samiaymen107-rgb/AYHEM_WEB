@@ -4,7 +4,8 @@ import { handler as aiHandler } from "../ayhem-openai-chat/index.ts";
 import { handler as tinyfishRunHandler } from "../ayhem-tinyfish-run/index.ts";
 import { handler as tinyfishHealthHandler } from "../ayhem-tinyfish-health/index.ts";
 import { createAyhemRemoteMemoryStore } from "../../../integrations/supabase/ayhem-remote-memory-core.js";
-import { buildRelevantMemoryContext } from "../../../integrations/ai-network/ayhem-memory-context.js";
+import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext, buildAyhemShortTermContext } from "../../../integrations/ai-network/ayhem-memory-context.js";
+import { classifyAyhemRequest, selectAyhemModel } from "../../../integrations/ai-network/ayhem-model-router.js";
 import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "../../../integrations/ai-network/ayhem-reasoning-core.js";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -20,7 +21,7 @@ function request(url: string, method: string, body?: unknown) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
-const envKeys = ["GROQ_API_KEY", "OPENAI_API_KEY", "AYHEM_AI_PROVIDER", "TINYFISH_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
+const envKeys = ["GROQ_API_KEY", "GROQ_MODEL", "GROQ_MODEL_FAST", "GROQ_MODEL_STRONG", "OPENAI_API_KEY", "AYHEM_AI_PROVIDER", "TINYFISH_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
 function isRateLimitRequest(input: RequestInfo | URL) {
   return String(input).endsWith("/rest/v1/rpc/ayhem_consume_rate_limit");
 }
@@ -67,9 +68,12 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
       groqCalls++;
       equal(String(input), "https://api.groq.com/openai/v1/chat/completions", "AI must call Groq endpoint");
       const payload = JSON.parse(String(init?.body));
+      equal(payload.model, "openai/gpt-oss-20b", "simple request must use fast 20B model");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("REASONING_MARKER_AYHEM")), "non-personal reasoning context must reach Groq prompt");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("MEMORY_MARKER_AYHEM")), "approved cloud memory context must reach Groq prompt");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("LOCAL_LEARNING_MARKER_AYHEM")), "approved local learning context must reach Groq prompt");
+      assert(payload.messages.some((m: {content:string}) => m.content.includes("PROJECT_SUMMARY_MARKER_AYHEM")), "approved project summary must reach Groq prompt");
+      assert(payload.messages.some((m: {content:string}) => m.content.includes("SHORT_TERM_MARKER_AYHEM")), "session short-term context must reach Groq prompt");
       return Response.json({ choices: [{ message: { content: "AYHEM_RUNTIME_OK" } }] });
     };
     const aiResponse = await aiHandler(request("https://local.test/ai", "POST", {
@@ -78,6 +82,8 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
       memory_context: "MEMORY_MARKER_AYHEM",
       local_learning_context: "LOCAL_LEARNING_MARKER_AYHEM",
       memory_sharing_consent: true,
+      project_summary_context: "PROJECT_SUMMARY_MARKER_AYHEM",
+      short_term_context: "SHORT_TERM_MARKER_AYHEM",
     }));
     equal(aiResponse.status, 200, "AI success status");
     const aiBody = await aiResponse.json();
@@ -161,7 +167,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
       const payload = JSON.parse(String(init?.body));
       assert(payload.messages.some((m: {content:string}) => m.content.includes("REASONING_ALLOWED_WITHOUT_CONSENT")), "non-personal reasoning context must reach Groq without memory consent");
       assert(!payload.messages.some((m: {content:string}) =>
-        m.content.includes("MUST_NOT_BE_SENT_CLOUD") || m.content.includes("MUST_NOT_BE_SENT_LOCAL")
+        m.content.includes("MUST_NOT_BE_SENT_CLOUD") || m.content.includes("MUST_NOT_BE_SENT_LOCAL") || m.content.includes("MUST_NOT_BE_SENT_PROJECT_SUMMARY")
       ), "unapproved memory data must not reach Groq");
       return Response.json({ choices: [{ message: { content: "NO_MEMORY_CONTEXT_OK" } }] });
     };
@@ -170,6 +176,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
       reasoning_context: "REASONING_ALLOWED_WITHOUT_CONSENT",
       memory_context: "MUST_NOT_BE_SENT_CLOUD",
       local_learning_context: "MUST_NOT_BE_SENT_LOCAL",
+      project_summary_context: "MUST_NOT_BE_SENT_PROJECT_SUMMARY",
       memory_sharing_consent: false,
     }));
     equal(response.status, 200, "no-consent AI status");
@@ -492,4 +499,36 @@ Deno.test("AYHEM reasoning core: offline planning, evidence boundaries, and boun
   assert(context.length <= 2600, "reasoning context must be bounded");
   const unknown = createAyhemReasoningPlan("؟") as { requires_clarification: boolean };
   equal(unknown.requires_clarification, true, "short ambiguous prompt needs clarification");
+});
+
+
+Deno.test("AYHEM model router: routes simple requests to 20B and complex requests to 120B", () => {
+  const simple = selectAyhemModel("شنوة الطقس");
+  equal(simple.tier, "fast", "simple route tier");
+  equal(simple.model, "openai/gpt-oss-20b", "simple route model");
+  const complex = selectAyhemModel("حلل وقارن بين البدائل، وصمّم خطة استراتيجية متعددة المراحل مع تقييم المخاطر والامتثال.");
+  equal(complex.tier, "strong", "complex route tier");
+  equal(complex.model, "openai/gpt-oss-120b", "complex route model");
+  equal(selectAyhemModel("سؤال بسيط", (name: string) => name === "GROQ_MODEL_FAST" ? "custom-fast-model" : undefined).model,
+    "custom-fast-model", "fast model server override");
+  equal(selectAyhemModel("سؤال بسيط", (name: string) => name === "GROQ_MODEL" ? "legacy-fast-model" : undefined).model,
+    "legacy-fast-model", "legacy GROQ_MODEL remains a fast-tier compatibility fallback");
+  assert(classifyAyhemRequest("اكتب دالة async وحلّل الخطأ").score >= 3, "code and debugging should trigger strong route");
+});
+
+Deno.test("AYHEM memory manager: session memory is ephemeral and project summary requires explicit tag", () => {
+  const short = buildAyhemShortTermContext([
+    { role: "user", content: "first" },
+    { role: "assistant", content: "second" },
+  ]);
+  assert(short.includes("first") && short.includes("second"), "short-term context must include current-session turns");
+  const records = [
+    { title: "project summary", content: "PROJECT_SUMMARY_CONTENT", tags: ["project-summary"], evidence_level: "verified" },
+    { title: "ordinary note", content: "NOT_A_PROJECT_SUMMARY", tags: ["note"] },
+  ];
+  const summary = buildAyhemProjectSummaryContext(records);
+  const longTerm = buildRelevantMemoryContext("project summary", records);
+  assert(!longTerm.includes("PROJECT_SUMMARY_CONTENT"), "project summary must stay separate from ordinary long-term retrieval");
+  assert(summary.includes("PROJECT_SUMMARY_CONTENT"), "explicit project summary tag must be selected");
+  assert(!summary.includes("NOT_A_PROJECT_SUMMARY"), "ordinary memories must not be promoted to project summary");
 });
