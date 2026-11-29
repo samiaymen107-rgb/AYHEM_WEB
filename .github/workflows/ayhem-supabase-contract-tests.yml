@@ -8,6 +8,8 @@ on:
       - "supabase/tests/**"
       - "supabase/migrations/**"
       - "integrations/supabase/**"
+      - "integrations/ai-network/**"
+      - "native-android/**"
       - ".github/workflows/ayhem-supabase-contract-tests.yml"
   push:
     branches: [main]
@@ -16,6 +18,8 @@ on:
       - "supabase/tests/**"
       - "supabase/migrations/**"
       - "integrations/supabase/**"
+      - "integrations/ai-network/**"
+      - "native-android/**"
       - ".github/workflows/ayhem-supabase-contract-tests.yml"
   workflow_dispatch:
 
