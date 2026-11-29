@@ -67,12 +67,15 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
       groqCalls++;
       equal(String(input), "https://api.groq.com/openai/v1/chat/completions", "AI must call Groq endpoint");
       const payload = JSON.parse(String(init?.body));
-      assert(payload.messages.some((m: {content:string}) => m.content.includes("MEMORY_MARKER_AYHEM")), "memory context must reach Groq prompt");
+      assert(payload.messages.some((m: {content:string}) => m.content.includes("MEMORY_MARKER_AYHEM")), "approved cloud memory context must reach Groq prompt");
+      assert(payload.messages.some((m: {content:string}) => m.content.includes("LOCAL_LEARNING_MARKER_AYHEM")), "approved local learning context must reach Groq prompt");
       return Response.json({ choices: [{ message: { content: "AYHEM_RUNTIME_OK" } }] });
     };
     const aiResponse = await aiHandler(request("https://local.test/ai", "POST", {
       message: "اختبار التشغيل",
       memory_context: "MEMORY_MARKER_AYHEM",
+      local_learning_context: "LOCAL_LEARNING_MARKER_AYHEM",
+      memory_sharing_consent: true,
     }));
     equal(aiResponse.status, 200, "AI success status");
     const aiBody = await aiResponse.json();
@@ -145,6 +148,30 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
   });
 });
 
+
+Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-request consent", async () => {
+  await isolated(async () => {
+    Deno.env.set("GROQ_API_KEY", "test-only-groq-key");
+    let groqCalls = 0;
+    globalThis.fetch = async (input, init) => {
+      if (isRateLimitRequest(input)) return allowedQuotaResponse();
+      groqCalls++;
+      const payload = JSON.parse(String(init?.body));
+      assert(!payload.messages.some((m: {content:string}) =>
+        m.content.includes("MUST_NOT_BE_SENT_CLOUD") || m.content.includes("MUST_NOT_BE_SENT_LOCAL")
+      ), "unapproved memory data must not reach Groq");
+      return Response.json({ choices: [{ message: { content: "NO_MEMORY_CONTEXT_OK" } }] });
+    };
+    const response = await aiHandler(request("https://local.test/ai", "POST", {
+      message: "سؤال دون موافقة",
+      memory_context: "MUST_NOT_BE_SENT_CLOUD",
+      local_learning_context: "MUST_NOT_BE_SENT_LOCAL",
+      memory_sharing_consent: false,
+    }));
+    equal(response.status, 200, "no-consent AI status");
+    equal(groqCalls, 1, "no-consent request should still answer without memory");
+  });
+});
 
 Deno.test("AYHEM rate limit: deterministic core replies also consume the authenticated quota", async () => {
   await isolated(async () => {
