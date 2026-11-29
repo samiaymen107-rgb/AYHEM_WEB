@@ -89,6 +89,13 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
     const aiBody = await aiResponse.json();
     equal(aiBody.provider, "groq", "AI provider");
     equal(aiBody.reply, "AYHEM_RUNTIME_OK", "AI reply");
+    equal(aiBody.router_invoked, true, "AI response confirms router invocation");
+    equal(aiBody.routing_tier, "fast", "AI response reports selected tier");
+    equal(aiBody.model, "openai/gpt-oss-20b", "AI response reports actual requested model");
+    equal(aiBody.memory_context_included, true, "AI response reports private context inclusion");
+    equal(aiBody.memory_write_status, "not_performed_by_gateway", "AI gateway explicitly reports it does not persist memory");
+    assert(typeof aiBody.request_id === "string" && /^[0-9a-f-]{36}$/i.test(aiBody.request_id), "AI response includes a traceable request ID");
+    equal(aiResponse.headers.get("X-AYHEM-Request-ID"), aiBody.request_id, "response header and body request IDs match");
     equal(groqCalls, 1, "AI upstream call count");
   });
 

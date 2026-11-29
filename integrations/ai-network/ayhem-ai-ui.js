@@ -166,7 +166,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         }
         const reply = typeof data?.reply === "string" ? data.reply.trim() : "";
         if (!reply) throw new Error(data?.error || "لم يصل رد نصي من AYHEM.");
-        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing, routingTier: typeof data.routing_tier === "string" ? data.routing_tier : "fast" };
+        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing, routingTier: typeof data.routing_tier === "string" ? data.routing_tier : "unknown", requestId: typeof data.request_id === "string" ? data.request_id : "", routerInvoked: data.router_invoked === true, memoryContextIncluded: data.memory_context_included === true, memoryWriteStatus: typeof data.memory_write_status === "string" ? data.memory_write_status : "unknown" };
       } catch (error) {
         if (controller.signal.aborted) throw new Error("انتهت مهلة الواجهة بعد 30 ثانية. أعد المحاولة.");
         throw error;
@@ -479,7 +479,17 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
             : " لم يُعثر على سجلات ذاكرة ذات صلة.";
       shortTermTurns.push({ role: "user", content: prompt }, { role: "assistant", content: cleanOutput });
       if (shortTermTurns.length > 12) shortTermTurns.splice(0, shortTermTurns.length - 12);
-      status.textContent = "تم استلام الرد." + memoryLabel;
+      const routeLabel = result.routerInvoked
+        ? "Router: " + (result.routingTier === "strong" ? "Strong" : result.routingTier === "fast" ? "Fast" : result.routingTier) + " → " + (result.model || "النموذج غير متاح")
+        : "Router: لم يُستدعَ لهذا الرد.";
+      const requestLabel = result.requestId ? "معرّف الطلب: " + result.requestId + "." : "معرّف الطلب غير متاح.";
+      const memoryAuditLabel = result.memoryWriteStatus === "not_performed_by_gateway"
+        ? "بوابة AI لا تحفظ الذاكرة طويلة الأمد؛ هذا لا يغطي عمليات الحفظ المنفصلة في الواجهة."
+        : "حالة حفظ الذاكرة: غير متاحة في سجل البوابة.";
+      const technicalLabel = result.requestId
+        ? " " + providerLabel + " — " + routeLabel + " " + requestLabel + " " + memoryAuditLabel
+        : "";
+      status.textContent = "تم استلام الرد." + memoryLabel + technicalLabel;
       feedbackPanel.hidden = false;
       feedbackStatus.textContent = automaticCorrectionSaved
         ? "تعلّم أيهم التصحيح تلقائياً وحفظه محلياً."

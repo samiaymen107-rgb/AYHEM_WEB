@@ -131,6 +131,32 @@ test("does not attach duplicate click listeners to the same button", async () =>
   assert.equal(documentRef.elements.aiSendBtn.handlers.click, first);
 });
 
+
+test("shows server-verified routing and request trace metadata when available", async () => {
+  const documentRef = fakeDocument();
+  await mountAyhemAIUI({
+    documentRef,
+    clientFactory: () => ({
+      health: async () => ({ ready: true }),
+      ask: async () => ({
+        output: "رد تقني",
+        provider: "groq",
+        model: "openai/gpt-oss-120b",
+        routingTier: "strong",
+        routerInvoked: true,
+        requestId: "123e4567-e89b-12d3-a456-426614174000",
+        memoryWriteStatus: "not_performed_by_gateway",
+      }),
+    }),
+  });
+  documentRef.elements.aiPrompt.value = "حلل هذا النظام";
+  await documentRef.elements.aiSendBtn.handlers.click();
+  assert.match(documentRef.elements.aiConnectionStatus.textContent, /Groq/);
+  assert.match(documentRef.elements.aiConnectionStatus.textContent, /Router: Strong → openai\/gpt-oss-120b/);
+  assert.match(documentRef.elements.aiConnectionStatus.textContent, /123e4567-e89b-12d3-a456-426614174000/);
+  assert.match(documentRef.elements.aiConnectionStatus.textContent, /بوابة AI لا تحفظ الذاكرة طويلة الأمد/);
+});
+
 test("keeps provider and model metadata out of the user-facing answer", async () => {
   const documentRef = fakeDocument();
   await mountAyhemAIUI({
