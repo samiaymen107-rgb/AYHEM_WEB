@@ -271,3 +271,14 @@ Deno.test("AYHEM scanned PDF OCR: local bounded page rendering and private prove
   includes(capture, "original_file_preserved: true", "Scanned PDF OCR must preserve the original file");
   assert(!library.includes("functions.invoke"), "Scanned PDF OCR must not call an AI/server parser");
 });
+
+Deno.test("AYHEM native Android: memory sharing is opt-in and memory deletion requires confirmation", async () => {
+  const source = await read("native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt");
+  includes(source, "var allowMemorySharing by remember { mutableStateOf(false) }", "Android memory sharing must default to disabled");
+  includes(source, "if (allowMemorySharing)", "Android must not attach memory context unless the user opts in");
+  includes(source, "onMemorySharingChange = { allowMemorySharing = it }", "Android consent checkbox must control memory sharing");
+  includes(source, "pendingDeleteId?.let", "Android deletion must be gated by a confirmation dialog");
+  includes(source, "AlertDialog(", "Android deletion confirmation must be visible");
+  includes(source, "onClick = { pendingDeleteId = item.id }", "Tapping delete must request confirmation rather than delete immediately");
+  includes(source, "onDelete(id)", "Deletion must occur only from the explicit confirmation action");
+});
