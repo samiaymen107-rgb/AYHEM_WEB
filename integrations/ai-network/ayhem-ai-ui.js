@@ -74,7 +74,7 @@ export function parseAyhemExplicitMemorySave(prompt) {
 
 async function createSupabaseAIClient({ documentRef = globalThis.document } = {}) {
   await import("../supabase/public-config.js");
-  const { getAyhemSupabaseClient, getAyhemSession } = await import("../supabase/ayhem-supabase-auth.js?v=20261124-2");
+  const { getAyhemSupabaseClient, getAyhemSession } = await import("../supabase/ayhem-supabase-auth.js?v=20261129-signup1");
   const { createAyhemRemoteMemoryStore } = await import("../supabase/ayhem-remote-memory.js?v=20261124-3");
   const supabase = getAyhemSupabaseClient();
   const memoryStore = createAyhemRemoteMemoryStore();

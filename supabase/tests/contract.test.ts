@@ -26,6 +26,25 @@ Deno.test("AYHEM signup: exposes email registration with password confirmation a
   includes(html, 'id="authSignupConfirmPassword"', "Signup must expose password confirmation");
 });
 
+Deno.test("AYHEM browser consumers share one Supabase Auth singleton module URL", async () => {
+  const canonicalAuthModule = "ayhem-supabase-auth.js?v=20261129-signup1";
+  const consumers = [
+    "AYHEM_MASTER_ORCHESTRATOR.js",
+    "integrations/supabase/ayhem-account-deletion.js",
+    "integrations/supabase/ayhem-auth-ui.js",
+    "integrations/supabase/ayhem-file-library.js",
+    "integrations/supabase/ayhem-knowledge-capture.js",
+    "integrations/supabase/ayhem-memory-ui.js",
+    "integrations/supabase/ayhem-remote-memory.js",
+    "integrations/ai-network/ayhem-ai-ui.js",
+  ];
+  for (const path of consumers) {
+    const source = await read(path);
+    includes(source, canonicalAuthModule, path + " must import the canonical Supabase Auth singleton URL");
+    assert(!source.includes("ayhem-supabase-auth.js?v=20261124-2"), path + " must not load a stale second Supabase Auth module instance");
+  }
+});
+
 Deno.test("AYHEM password recovery: throttles reset emails and reports password updates accurately", async () => {
   const auth = await read("integrations/supabase/ayhem-auth-ui.js");
   includes(auth, "const RECOVERY_REQUEST_COOLDOWN_MS = 30 * 60 * 1000", "Password reset requests must have a 30-minute client cooldown");

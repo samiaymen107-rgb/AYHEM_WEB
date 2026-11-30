@@ -1,4 +1,4 @@
-import { getAyhemSupabaseClient, getAyhemSession } from "./ayhem-supabase-auth.js?v=20261124-2";
+import { getAyhemSupabaseClient, getAyhemSession } from "./ayhem-supabase-auth.js?v=20261129-signup1";
 import { createAyhemRemoteMemoryStore as createStore } from "./ayhem-remote-memory-core.js";
 
 /**

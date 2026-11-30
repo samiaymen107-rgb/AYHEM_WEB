@@ -1,4 +1,4 @@
-import { getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261124-2";
+import { getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261129-signup1";
 
 const section = document.getElementById("accountDeletionSection");
 const form = document.getElementById("accountDeletionForm");
