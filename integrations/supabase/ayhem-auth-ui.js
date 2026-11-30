@@ -146,7 +146,14 @@ form?.addEventListener("submit", async event => {
         renderSession(data.session);
         showStatus("تم إنشاء حساب AYHEM وتسجيل الدخول بنجاح.");
       } else {
-        showStatus("تم إرسال طلب إنشاء الحساب. افحص بريدك الإلكتروني واضغط رابط التأكيد، ثم ارجع لتسجيل الدخول. إذا لم تجد الرسالة فتحقق من البريد غير المرغوب فيه.");
+        // Email confirmation is pending: return the form to login mode before the user follows the email link.
+        signupMode = false;
+        if (signupConfirmWrap) signupConfirmWrap.hidden = true;
+        if (forgotButton) forgotButton.hidden = false;
+        if (toggleModeButton) toggleModeButton.textContent = "إنشاء حساب جديد";
+        if (submit) submit.textContent = "تسجيل الدخول";
+        if (byId("authPassword")) byId("authPassword").setAttribute("autocomplete", "current-password");
+        showStatus("تم إرسال طلب إنشاء الحساب. افحص بريدك الإلكتروني واضغط رابط التأكيد، ثم سجّل الدخول من هنا. إذا لم تجد الرسالة فتحقق من البريد غير المرغوب فيه.");
       }
     } else {
       await signInAyhem(email, password);
