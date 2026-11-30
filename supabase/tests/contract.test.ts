@@ -19,6 +19,8 @@ Deno.test("AYHEM signup: exposes email registration with password confirmation a
   includes(ui, "password.length < 8", "Signup must enforce a minimum password length");
   includes(ui, "password !== confirmation", "Signup must verify the confirmation password");
   includes(ui, "await signUpAyhem(email, password)", "Signup UI must call the Supabase Auth adapter");
+  includes(ui, "signupMode = false;\\n        if (signupConfirmWrap) signupConfirmWrap.hidden = true;", "After signup email is sent, the UI must return to login mode");
+  includes(ui, 'textContent = "تسجيل الدخول"', "After signup email is sent, the submit action must be login");
   includes(html, 'id="authToggleMode"', "Account page must expose a signup mode toggle");
   includes(html, 'id="authSignupConfirmPassword"', "Signup must expose password confirmation");
 });
