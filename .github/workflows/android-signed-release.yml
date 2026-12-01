@@ -82,6 +82,26 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          # Resolve the actual private-key alias from the restored keystore.
+          # If the configured alias is stale, safely auto-select only when exactly one private key exists.
+          mapfile -t KEY_ALIASES < <(keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F, '/PrivateKeyEntry/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1}')
+          if [ "${#KEY_ALIASES[@]}" -eq 0 ]; then
+            echo "No PrivateKeyEntry found in the restored keystore."
+            exit 1
+          fi
+          SELECTED_ALIAS="$ANDROID_KEY_ALIAS"
+          if ! printf '%s\\n' "${KEY_ALIASES[@]}" | grep -Fxq "$SELECTED_ALIAS"; then
+            if [ "${#KEY_ALIASES[@]}" -eq 1 ]; then
+              SELECTED_ALIAS="${KEY_ALIASES[0]}"
+              echo "Configured alias did not match; using the sole private-key alias found in the keystore."
+            else
+              echo "Configured alias did not match. Available private-key aliases: ${KEY_ALIASES[*]}"
+              exit 1
+            fi
+          fi
+          echo "ANDROID_KEY_ALIAS=$SELECTED_ALIAS" >> "$GITHUB_ENV"
+          export ANDROID_KEY_ALIAS="$SELECTED_ALIAS"
           python3 - <<'PY'
           from pathlib import Path
           import os
