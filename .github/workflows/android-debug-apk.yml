@@ -13,6 +13,7 @@ on:
       - "scripts/prepare-web.mjs"
       - "package.json"
       - "capacitor.config.json"
+      - "native-android/app/src/main/res/drawable/ic_ayhem_brain.xml"
       - ".github/workflows/android-debug-apk.yml"
 
 permissions:
@@ -43,6 +44,13 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Apply AYHEM brand identity
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          cp native-android/app/src/main/res/drawable/ic_ayhem_brain.xml android/app/src/main/res/drawable/ic_ayhem_brain.xml
+          sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@drawable/ic_ayhem_brain"#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@drawable/ic_ayhem_brain"#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<string name="app_name">.*</string>#<string name="app_name">AYHEM</string>#' android/app/src/main/res/values/strings.xml
       - name: Build debug APK
         run: |
           cd android
