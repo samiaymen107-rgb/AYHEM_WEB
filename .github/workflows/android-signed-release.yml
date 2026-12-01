@@ -60,23 +60,15 @@ jobs:
           raw = os.environ.get("ANDROID_KEYSTORE_BASE64", "")
           if not raw.strip():
               raise SystemExit("ANDROID_KEYSTORE_BASE64 is empty. Recheck the repository secret.")
-
-          # Accept either raw Base64 or a data URL copied from a local encoder.
           if raw.lstrip().startswith("data:") and "," in raw:
               raw = raw.split(",", 1)[1]
-
           compact = "".join(raw.split())
           try:
               decoded = base64.b64decode(compact, validate=True)
           except (binascii.Error, ValueError):
-              raise SystemExit(
-                  "ANDROID_KEYSTORE_BASE64 is not valid Base64. Re-copy the complete Base64 output "
-                  "from the local encoder; do not include labels, HTML, or surrounding quotes."
-              )
-
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid Base64.")
           if len(decoded) < 500:
-              raise SystemExit("Decoded keystore is unexpectedly small; check that the full file was encoded.")
-
+              raise SystemExit("Decoded keystore is unexpectedly small.")
           target = Path(os.environ["RUNNER_TEMP"]) / "ayhem-upload.jks"
           target.write_bytes(decoded)
           target.chmod(0o600)
@@ -101,7 +93,8 @@ jobs:
           if missing:
               raise SystemExit("Missing required signing environment variables: " + ", ".join(missing))
 
-          signing = """    signingConfigs {
+          if "signingConfigs {" not in text:
+              signing = """    signingConfigs {
                   release {
                       storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -111,20 +104,28 @@ jobs:
               }
 
           """
-          if "signingConfigs {" not in text:
               marker = "    buildTypes {"
               if marker not in text:
                   raise SystemExit("Could not find buildTypes block in generated Gradle file")
               text = text.replace(marker, signing + marker, 1)
 
+          build_types_pos = text.find("    buildTypes {")
+          if build_types_pos < 0:
+              raise SystemExit("Could not find buildTypes block in generated Gradle file")
           release_marker = "        release {"
-          if release_marker not in text:
-              raise SystemExit("Could not find release build type in generated Gradle file")
-          start = text.index(release_marker) + len(release_marker)
-          if "signingConfig signingConfigs.release" not in text[start:text.find("\n        }", start)]:
-              text = text[:start] + "\n            signingConfig signingConfigs.release" + text[start:]
+          release_pos = text.find(release_marker, build_types_pos)
+          if release_pos < 0:
+              raise SystemExit("Could not find release build type inside buildTypes block")
+          body_start = release_pos + len(release_marker)
+          body_end = text.find("\n        }", body_start)
+          if body_end < 0:
+              raise SystemExit("Could not find end of release build type")
+          release_body = text[body_start:body_end]
+          if "signingConfig signingConfigs.release" not in release_body:
+              text = text[:body_start] + "\n            signingConfig signingConfigs.release" + text[body_start:]
 
           gradle_file.write_text(text)
+          print("Release signing configuration inserted into buildTypes.release.")
           PY
 
       - name: Build signed APK and AAB
