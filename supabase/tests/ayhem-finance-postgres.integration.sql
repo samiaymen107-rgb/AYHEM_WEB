@@ -29,6 +29,12 @@ BEGIN
  IF has_table_privilege('anon','public.ayhem_finance_transactions','SELECT') THEN
    RAISE EXCEPTION 'anon must not read finance transactions';
  END IF;
+ IF has_function_privilege('anon','public.ayhem_confirm_finance_import(uuid,jsonb)','EXECUTE') THEN
+   RAISE EXCEPTION 'anon must not execute finance import RPC';
+ END IF;
+ IF NOT has_function_privilege('authenticated','public.ayhem_confirm_finance_import(uuid,jsonb)','EXECUTE') THEN
+   RAISE EXCEPTION 'authenticated users must execute finance import RPC';
+ END IF;
 END $$;
 
 SET ROLE authenticated;
@@ -87,4 +93,26 @@ BEGIN
 END $$;
 RESET ROLE;
 
-SELECT 'AYHEM Finance RLS, owner-spoofing, and dedupe integration checks passed' AS result;
+-- Confirmed imports use one transaction: a valid import changes both rows and batch state.
+SET ROLE authenticated;
+DO $
+DECLARE
+  batch_id uuid;
+  imported_count integer;
+  batch_status text;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  INSERT INTO public.ayhem_finance_import_batches(source_type,total_items)
+  VALUES ('csv',1) RETURNING id INTO batch_id;
+  imported_count := public.ayhem_confirm_finance_import(batch_id,
+    '[{"transaction_date":"2026-12-02","description":"Atomic import test","transaction_type":"expense","category":"test","amount":3.250,"currency":"TND","source_type":"csv"}]'::jsonb);
+  IF imported_count <> 1 THEN RAISE EXCEPTION 'atomic import should insert exactly one row'; END IF;
+  SELECT status INTO batch_status FROM public.ayhem_finance_import_batches WHERE id=batch_id;
+  IF batch_status <> 'imported' THEN RAISE EXCEPTION 'batch must be marked imported in the same transaction'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.ayhem_finance_transactions WHERE import_batch_id=batch_id) THEN
+    RAISE EXCEPTION 'atomic import transaction row missing';
+  END IF;
+END $;
+RESET ROLE;
+
+SELECT 'AYHEM Finance RLS, owner-spoofing, dedupe, and atomic-import integration checks passed' AS result;
