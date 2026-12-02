@@ -354,6 +354,28 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 .memory-search label{grid-column:1/-1}
 .memory-search input{min-width:0}
 .ocr-settings{background:transparent}
+
+/* AYHEM signature mark: same rounded-square identity, larger and more premium. */
+.app.chat-mode .chat-mark{
+  flex:0 0 50px;
+  width:50px;
+  height:50px;
+  border-radius:16px;
+  font-size:1.55rem;
+  font-weight:950;
+  letter-spacing:-.06em;
+  color:#eafaff;
+  border:1px solid rgba(121,220,244,.55);
+  background:
+    radial-gradient(circle at 28% 18%,rgba(255,255,255,.34),transparent 35%),
+    linear-gradient(145deg,#247fae 0%,#14517e 48%,#0b2948 100%);
+  box-shadow:0 7px 22px rgba(0,0,0,.3),0 0 0 4px rgba(74,185,221,.09),inset 0 1px 0 rgba(255,255,255,.22);
+  text-shadow:0 1px 10px rgba(124,226,255,.42);
+}
+@media(max-height:650px){
+  .app.chat-mode .chat-mark{flex-basis:44px;width:44px;height:44px;border-radius:14px;font-size:1.35rem}
+}
+
 </style>
 </head>
 <body>
