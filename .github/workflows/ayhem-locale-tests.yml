@@ -1,0 +1,32 @@
+name: AYHEM Locale Registry Checks
+
+on:
+  pull_request:
+    paths:
+      - "site/i18n/**"
+      - "tests/ayhem-locale-registry.test.mjs"
+      - ".github/workflows/ayhem-locale-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "site/i18n/**"
+      - "tests/ayhem-locale-registry.test.mjs"
+      - ".github/workflows/ayhem-locale-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locale-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate locale registry
+        run: node --test tests/ayhem-locale-registry.test.mjs
