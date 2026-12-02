@@ -461,9 +461,16 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       conversation.append(feedbackPanel, reasoningPanel);
       scrollConversationToLatest();
     }
-    status.textContent = "أيهم يعالج سؤالك…";
-    output.textContent = "أيهم يفهم سؤالك ويجهّز الإجابة";
-    output.classList?.add("is-thinking");
+    const showThinkingStage = async message => {
+      output.textContent = message;
+      status.textContent = message;
+      output.classList?.add("is-thinking");
+      const view = documentRef.defaultView;
+      if (typeof view?.requestAnimationFrame === "function") {
+        await new Promise(resolve => view.requestAnimationFrame(() => resolve()));
+      }
+    };
+    await showThinkingStage("١/٥ — تحليل السؤال وفهم المطلوب…");
     try {
       const localGreeting = getAyhemLocalGreeting(prompt);
       if (localGreeting) {
@@ -511,7 +518,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         return;
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
-      output.textContent = "أيهم يراجع المطلوب ويحضّر الرد…";
+      await showThinkingStage("٢/٥ — استرجاع الذاكرة والسياق المرتبط…");
       const reasoningContext = [
         buildAyhemReasoningContext(reasoningPlan),
         buildAyhemVerificationContext(prompt),
@@ -519,16 +526,21 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       const localLearningContext = learning.getRelevantContext(prompt);
       const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
       const result = await client.ask(prompt, reasoningContext, localLearningContext, shortTermContext);
+      await showThinkingStage("٣/٥ — تحليل السياق ومراجعة المعلومات المسترجعة…");
+      await showThinkingStage("٤/٥ — استشراف المطلوب والتحقق من ملاءمة الرد…");
       // Persist clear user-provided facts and preferences in the background. Never store every chat turn.
       if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
+        await showThinkingStage("جارٍ حفظ التصحيح المهم في الذاكرة الخاصة…");
         try {
           await client.saveMemory("تصحيح المستخدم: " + automaticCorrection + "\nالسياق: " + lastAssistantPrompt, ["user-memory", "automatic-learning", "user-correction"]);
         } catch { /* memory failures must never block the answer */ }
       } else if (shouldAutoSaveAyhemMemory(prompt) && typeof client.saveMemory === "function") {
+        await showThinkingStage("جارٍ حفظ المعلومة المهمة في الذاكرة الخاصة…");
         try {
           await client.saveMemory(prompt, ["user-memory", "automatic-learning", "user-provided-fact"]);
         } catch { /* memory failures must never block the answer */ }
       }
+      await showThinkingStage("٥/٥ — إعداد الإجابة النهائية…");
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = true;
       const verification = verifyAyhemAnswer(prompt, result.output);
