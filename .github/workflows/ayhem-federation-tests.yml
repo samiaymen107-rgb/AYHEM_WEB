@@ -1,0 +1,32 @@
+name: AYHEM federation contract tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/ayhem-federation/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/ayhem-federation-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/ayhem-federation/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run migration and release-contract tests
+        run: deno test --allow-read supabase/tests/ayhem-federation-contract.test.ts
+      - name: Type-check federation Edge Function
+        run: deno check supabase/functions/ayhem-federation/index.ts
