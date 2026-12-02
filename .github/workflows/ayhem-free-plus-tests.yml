@@ -1,0 +1,34 @@
+name: AYHEM Free Plus Catalog Tests
+
+on:
+  pull_request:
+    paths:
+      - "prototypes/ayhem-free-plus/**"
+      - "tests/ayhem-free-plus-plan-model.test.mjs"
+      - ".github/workflows/ayhem-free-plus-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "prototypes/ayhem-free-plus/**"
+      - "tests/ayhem-free-plus-plan-model.test.mjs"
+      - ".github/workflows/ayhem-free-plus-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Free / Plus catalog tests
+        run: node --test tests/ayhem-free-plus-plan-model.test.mjs
+      - name: Check catalog module syntax
+        run: node --check prototypes/ayhem-free-plus/plan-model.mjs
