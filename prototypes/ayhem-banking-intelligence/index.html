@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1830">
+<title>AYHEM Banking Intelligence — Demo</title>
+<style>
+:root{color-scheme:dark;--bg:#081426;--panel:#10223b;--panel2:#162d4b;--line:#29415f;--text:#f3f7fc;--muted:#a9bad0;--blue:#70b7ff;--green:#66d6a1;--red:#ff8e91;--gold:#e4c47e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1c4268 0,#0a1a30 48%,var(--bg) 100%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+main{max-width:1040px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#e8d49d,#b58b49);color:#15243b;font-weight:900;font-size:21px}.brand h1{font-size:1.12rem;margin:0}.brand p{color:var(--muted);margin:3px 0 0;font-size:.82rem}.demo{border:1px solid #e4c47e88;color:var(--gold);padding:7px 11px;border-radius:999px;font-size:.78rem}
+.notice{margin:18px 0;padding:12px 14px;border:1px solid #e4c47e55;background:#e4c47e0d;border-radius:14px;color:#e9d9b4;font-size:.88rem;line-height:1.65}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{background:linear-gradient(150deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}.metric small{color:var(--muted)}.metric strong{display:block;font-size:1.55rem;margin-top:7px;font-variant-numeric:tabular-nums}.positive{color:var(--green)}.negative{color:var(--red)}.section{margin-top:18px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.section h2{font-size:1.02rem;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}button,.file-label{border:1px solid var(--line);background:#1b3656;color:var(--text);padding:9px 13px;border-radius:11px;font:inherit;font-size:.86rem;cursor:pointer}button.primary{background:linear-gradient(135deg,#e6cc8d,#c39a55);color:#14243a;border:0;font-weight:800}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:610px}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid var(--line);font-size:.85rem}th{color:var(--muted);font-weight:600}td.amount{font-variant-numeric:tabular-nums;white-space:nowrap}.tag{display:inline-block;padding:4px 8px;border-radius:999px;background:#70b7ff18;color:#a9d4ff;font-size:.75rem}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:6px}.field label{color:var(--muted);font-size:.8rem}.field input,.field select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#09182b;color:var(--text);font:inherit}.field.full{grid-column:1/-1}.helper{color:var(--muted);font-size:.78rem;line-height:1.6}.empty{color:var(--muted);text-align:center;padding:22px}
+@media(max-width:650px){main{padding:16px 12px 36px}.grid{grid-template-columns:1fr}.metric strong{font-size:1.35rem}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+ <div class="brand"><div class="mark">A</div><div><h1>AYHEM Banking Intelligence</h1><p>مساعد ذكي لفهم العمليات وإدارة المصاريف</p></div></div>
+ <span class="demo">نسخة تجريبية — بيانات اصطناعية</span>
+</header>
+<div class="notice">هذه تجربة مستقلة ببيانات افتراضية فقط. لا يوجد اتصال بـ STB أو بأي بنك، ولا تُدخل بيانات حسابك الحقيقية هنا. أي ربط مصرفي مستقبلي يتطلب موافقة البنك ومراجعته الأمنية.</div>
+<section class="grid" aria-label="ملخص مالي">
+ <article class="card metric"><small>إجمالي المداخيل</small><strong class="positive" id="income">0.000 د.ت</strong></article>
+ <article class="card metric"><small>إجمالي المصاريف</small><strong class="negative" id="expenses">0.000 د.ت</strong></article>
+ <article class="card metric"><small>الصافي</small><strong id="net">0.000 د.ت</strong></article>
+</section>
+<section class="section card">
+ <div class="section-head"><h2>العمليات التجريبية</h2><div class="actions"><button id="reset">إعادة البيانات التجريبية</button><label class="file-label" for="csvFile">استيراد CSV</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden></div></div>
+ <div class="helper">صيغة CSV المتوقعة: date,description,type,category,amount. المبلغ موجب، وtype يساوي income أو expense. تتم المعاينة قبل الإضافة.</div>
+ <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>النوع</th><th>التصنيف</th><th>المبلغ</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section class="section card">
+ <div class="section-head"><h2>إضافة عملية يدوية</h2><span class="tag">محاكاة محلية</span></div>
+ <form id="entryForm" class="formgrid">
+  <div class="field"><label for="date">التاريخ</label><input id="date" type="date" required></div>
+  <div class="field"><label for="type">نوع العملية</label><select id="type"><option value="expense">مصروف</option><option value="income">مدخول</option></select></div>
+  <div class="field"><label for="description">البيان</label><input id="description" maxlength="100" required placeholder="مثال: مصروف نقل"></div>
+  <div class="field"><label for="category">التصنيف</label><select id="category"><option>نقل</option><option>غذاء</option><option>فواتير</option><option>عمولات بنكية</option><option>تحويل</option><option>راتب / دخل</option><option>أخرى</option></select></div>
+  <div class="field"><label for="amount">المبلغ (د.ت)</label><input id="amount" type="number" min="0.001" max="100000000" step="0.001" required></div>
+  <div class="field" style="justify-content:end"><button class="primary" type="submit">إضافة إلى التجربة</button></div>
+ </form>
+ <p class="helper" id="status" role="status" aria-live="polite">لن تُرسل هذه البيانات إلى أي خادم. تُحفظ مؤقتًا داخل هذه الصفحة فقط.</p>
+</section>
+</main>
+<script>
+const seed=[
+ {date:"2026-08-06",description:"تحويل وارد تجريبي",type:"income",category:"تحويل",amount:153},
+ {date:"2026-08-06",description:"عمولة تحويل تجريبية",type:"expense",category:"عمولات بنكية",amount:1.785},
+ {date:"2026-08-20",description:"سحب نقدي تجريبي",type:"expense",category:"سحب نقدي",amount:150},
+ {date:"2026-08-22",description:"مشتريات تجريبية",type:"expense",category:"غذاء",amount:24.5}
+];
+let entries=seed.map(x=>({...x}));
+const fmt=n=>new Intl.NumberFormat("fr-TN",{minimumFractionDigits:3,maximumFractionDigits:3}).format(n)+" د.ت";
+function render(){
+ const income=entries.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
+ const expenses=entries.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+ document.getElementById("income").textContent=fmt(income);
+ document.getElementById("expenses").textContent=fmt(expenses);
+ const net=income-expenses;const netEl=document.getElementById("net");netEl.textContent=fmt(net);netEl.className=net>=0?"positive":"negative";
+ const tbody=document.getElementById("rows");tbody.replaceChildren();
+ [...entries].sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{
+  const tr=document.createElement("tr");
+  [x.date,x.description,x.type==="income"?"مدخول":"مصروف",x.category].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});
+  const amount=document.createElement("td");amount.className="amount "+(x.type==="income"?"positive":"negative");amount.textContent=(x.type==="income"?"+":"−")+fmt(x.amount);tr.append(amount);tbody.append(tr);
+ });
+}
+document.getElementById("entryForm").addEventListener("submit",e=>{
+ e.preventDefault();const amount=Number(document.getElementById("amount").value);
+ if(!Number.isFinite(amount)||amount<=0)return;
+ entries.push({date:document.getElementById("date").value,description:document.getElementById("description").value.trim(),type:document.getElementById("type").value,category:document.getElementById("category").value,amount});
+ e.target.reset();document.getElementById("date").value=new Date().toISOString().slice(0,10);document.getElementById("status").textContent="أُضيفت العملية إلى بيانات هذه التجربة فقط.";render();
+});
+document.getElementById("reset").addEventListener("click",()=>{entries=seed.map(x=>({...x}));render();document.getElementById("status").textContent="أُعيدت البيانات الافتراضية."});
+document.getElementById("csvFile").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const text=await file.text();const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);
+  if(lines.length<2)throw new Error("الملف لا يحتوي على عمليات.");
+  const headers=lines.shift().split(",").map(x=>x.trim().toLowerCase());
+  const required=["date","description","type","category","amount"];
+  if(!required.every(x=>headers.includes(x)))throw new Error("الأعمدة المطلوبة: "+required.join(", "));
+  const imported=lines.map((line,i)=>{
+   const cols=line.split(",");const row=Object.fromEntries(headers.map((h,j)=>[h,(cols[j]||"").trim().replace(/^['"]|['"]$/g,"")]));
+   const amount=Number(row.amount);if(!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||!row.description||!["income","expense"].includes(row.type)||!Number.isFinite(amount)||amount<=0)throw new Error("بيانات غير صالحة في السطر "+(i+2));
+   return {date:row.date,description:row.description,type:row.type,category:row.category||"أخرى",amount};
+  });
+  if(!confirm("تمت قراءة "+imported.length+" عملية. هل تريد إضافتها إلى بيانات التجربة؟"))return;
+  entries.push(...imported);render();document.getElementById("status").textContent="أُضيفت "+imported.length+" عملية بعد تأكيدك.";
+ }catch(err){document.getElementById("status").textContent="تعذر الاستيراد: "+err.message}
+ finally{e.target.value=""}
+});
+document.getElementById("date").value=new Date().toISOString().slice(0,10);render();
+</script>
+</body></html>

@@ -1,0 +1,115 @@
+import { getAyhemSupabaseClient, getAyhemSession } from "./ayhem-supabase-auth.js";
+
+const TRANSACTIONS = "ayhem_finance_transactions";
+const BATCHES = "ayhem_finance_import_batches";
+const TYPES = new Set(["income", "expense"]);
+const SOURCES = new Set(["manual", "csv", "xlsx", "ocr", "bank_api"]);
+
+function isRealIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
+
+function validateTransaction(input) {
+  if (!input || typeof input !== "object") throw new TypeError("INVALID_TRANSACTION");
+  const date = String(input.transaction_date || "");
+  const description = String(input.description || "").trim();
+  const type = String(input.transaction_type || "");
+  const category = String(input.category || "other").trim();
+  const amount = Number(input.amount);
+  const currency = String(input.currency || "TND").toUpperCase();
+  const source = String(input.source_type || "manual");
+  if (!isRealIsoDate(date)) throw new Error("INVALID_TRANSACTION_DATE");
+  if (!description || description.length > 500) throw new Error("INVALID_TRANSACTION_DESCRIPTION");
+  if (!TYPES.has(type)) throw new Error("INVALID_TRANSACTION_TYPE");
+  if (!category || category.length > 80) throw new Error("INVALID_TRANSACTION_CATEGORY");
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 99999999999.999) throw new Error("INVALID_TRANSACTION_AMOUNT");
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("INVALID_CURRENCY");
+  if (!SOURCES.has(source)) throw new Error("INVALID_TRANSACTION_SOURCE");
+  if (input.dedupe_key != null && !/^[a-f0-9]{64}$/.test(String(input.dedupe_key))) throw new Error("INVALID_DEDUPE_KEY");
+  return {
+    transaction_date: date,
+    description,
+    transaction_type: type,
+    category,
+    amount: Number(amount.toFixed(3)),
+    currency,
+    account_label: input.account_label ? String(input.account_label).trim().slice(0, 80) : null,
+    source_type: source,
+    external_reference: input.external_reference ? String(input.external_reference).slice(0, 160) : null,
+    dedupe_key: input.dedupe_key || null,
+    notes: input.notes ? String(input.notes).slice(0, 1000) : null,
+  };
+}
+
+async function requireUser() {
+  const session = await getAyhemSession();
+  if (!session?.user?.id) throw new Error("AYHEM_AUTH_REQUIRED");
+  return session.user.id;
+}
+
+export async function listAyhemFinanceTransactions({ from, to, limit = 500 } = {}) {
+  await requireUser();
+  const safeLimit = Math.min(1000, Math.max(1, Number.parseInt(limit, 10) || 500));
+  let query = getAyhemSupabaseClient().from(TRANSACTIONS)
+    .select("id,transaction_date,description,transaction_type,category,amount,currency,account_label,source_type,created_at")
+    .order("transaction_date", { ascending: false }).limit(safeLimit);
+  if (from) query = query.gte("transaction_date", from);
+  if (to) query = query.lte("transaction_date", to);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function createAyhemFinanceTransaction(input) {
+  await requireUser();
+  const row = validateTransaction(input);
+  const { data, error } = await getAyhemSupabaseClient()
+    .from(TRANSACTIONS).insert(row)
+    .select("id,transaction_date,description,transaction_type,category,amount,currency,account_label,source_type,created_at")
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function createAyhemFinanceImportBatch({ sourceType, sourceName, totalItems }) {
+  await requireUser();
+  if (!["csv", "xlsx", "ocr", "manual"].includes(sourceType)) throw new Error("INVALID_IMPORT_SOURCE");
+  const total = Number(totalItems);
+  if (!Number.isInteger(total) || total < 0 || total > 10000) throw new Error("INVALID_IMPORT_COUNT");
+  const { data, error } = await getAyhemSupabaseClient().from(BATCHES)
+    .insert({ source_type: sourceType, source_name: sourceName ? String(sourceName).slice(0, 200) : null, total_items: total })
+    .select("id,status,total_items,created_at").single();
+  if (error) throw error;
+  return data;
+}
+
+// One database RPC makes row insertion and batch finalization atomic.
+export async function confirmAyhemFinanceImport(batchId, transactions) {
+  await requireUser();
+  if (!/^[0-9a-f-]{36}$/i.test(String(batchId || ""))) throw new Error("INVALID_IMPORT_BATCH_ID");
+  if (!Array.isArray(transactions) || transactions.length < 1 || transactions.length > 1000) throw new Error("INVALID_IMPORT_ROWS");
+  const rows = transactions.map(validateTransaction);
+  const { data: importedCount, error } = await getAyhemSupabaseClient()
+    .rpc("ayhem_confirm_finance_import", { p_batch_id: batchId, p_rows: rows });
+  if (error) throw error;
+  if (Number(importedCount) !== rows.length) throw new Error("IMPORT_COUNT_MISMATCH");
+  const { data, error: readError } = await getAyhemSupabaseClient()
+    .from(TRANSACTIONS)
+    .select("id,transaction_date,description,transaction_type,category,amount,currency")
+    .eq("import_batch_id", batchId)
+    .order("transaction_date", { ascending: false });
+  if (readError) throw readError;
+  return data || [];
+}
+
+export async function deleteAyhemFinanceTransaction(id) {
+  await requireUser();
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ""))) throw new Error("INVALID_TRANSACTION_ID");
+  const { error } = await getAyhemSupabaseClient().from(TRANSACTIONS).delete().eq("id", id);
+  if (error) throw error;
+}
