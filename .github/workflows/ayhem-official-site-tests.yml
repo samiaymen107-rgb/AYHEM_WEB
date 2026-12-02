@@ -1,0 +1,32 @@
+name: AYHEM Official Website Checks
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - "tests/ayhem-official-site.test.mjs"
+      - ".github/workflows/ayhem-official-site-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - "tests/ayhem-official-site.test.mjs"
+      - ".github/workflows/ayhem-official-site-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  official-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate official website
+        run: node --test tests/ayhem-official-site.test.mjs
