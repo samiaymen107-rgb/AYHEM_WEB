@@ -10,12 +10,26 @@ const enableButton = document.getElementById("ayhemFederationEnable");
 const syncButton = document.getElementById("ayhemFederationNow");
 const disableButton = document.getElementById("ayhemFederationDisable");
 const status = document.getElementById("ayhemFederationStatus");
+let foregroundSyncPromise = null;
+let lastForegroundSyncAt = 0;
 
 function show(message) {
   if (status) status.textContent = message;
 }
 
-async function refresh() {
+async function runForegroundSync() {
+  if (foregroundSyncPromise) return foregroundSyncPromise;
+  if (Date.now() - lastForegroundSyncAt < 60_000) return null;
+  foregroundSyncPromise = syncAyhemFederationNow()
+    .then(result => {
+      lastForegroundSyncAt = Date.now();
+      return result;
+    })
+    .finally(() => { foregroundSyncPromise = null; });
+  return foregroundSyncPromise;
+}
+
+async function refresh({ syncIfEnabled = true } = {}) {
   try {
     const session = await getAyhemSession();
     const authenticated = Boolean(session?.user?.id);
@@ -33,9 +47,26 @@ async function refresh() {
     if (enableButton) enableButton.hidden = current.enabled;
     if (syncButton) syncButton.hidden = !current.enabled;
     if (disableButton) disableButton.hidden = !current.enabled;
-    show(current.enabled
-      ? "المزامنة مفعّلة لهذا الحساب على هذا الجهاز. أحداث معلّقة: " + current.pendingCount + ". لا توجد مزامنة خلفية."
-      : "المزامنة بين تطبيقات AYHEM متوقفة. الذاكرة السحابية الأساسية تستمر وفق إعدادات الحساب.");
+    if (current.enabled && syncIfEnabled) {
+      show("المزامنة مفعّلة. جارٍ تحديث ذاكرة هذا الجهاز من حسابك...");
+      try {
+        const result = await runForegroundSync();
+        if (result) {
+          const after = await getAyhemFederationSyncStatus();
+          show("تحديث تلقائي عند فتح التطبيق: أُرسل " + (result.pushed?.delivered || 0) +
+            " حدث، واستُورد " + result.imported + " سجل. أحداث معلّقة: " + after.pendingCount + ".");
+        } else {
+          show("المزامنة مفعّلة لهذا الحساب على هذا الجهاز. أحداث معلّقة: " + current.pendingCount + ".");
+        }
+      } catch (error) {
+        show("المزامنة مفعّلة لكن تعذر التحديث الآن. لم يُحذف أي سجل؛ أحداث معلّقة: " +
+          current.pendingCount + ". " + (error?.message || ""));
+      }
+    } else {
+      show(current.enabled
+        ? "المزامنة مفعّلة لهذا الحساب على هذا الجهاز. أحداث معلّقة: " + current.pendingCount + ". لا توجد مزامنة خلفية."
+        : "المزامنة بين تطبيقات AYHEM متوقفة. الذاكرة السحابية الأساسية تستمر وفق إعدادات الحساب.");
+    }
   } catch (error) {
     show("تعذر فحص حالة المزامنة: " + (error?.message || "خطأ"));
   }
@@ -50,6 +81,7 @@ enableButton?.addEventListener("click", async () => {
   show("جارٍ تفعيل المزامنة وإرسال الأحداث المعلّقة...");
   try {
     const result = await enableAyhemFederationSync();
+    lastForegroundSyncAt = Date.now();
     show("تم تفعيل المزامنة. أُرسل " + (result.pushed?.delivered || 0) +
       " حدث، واستُورد " + result.imported + " سجل، وتُرك " + result.duplicates +
       " سجل مطابقاً دون تكرار.");
@@ -66,6 +98,7 @@ syncButton?.addEventListener("click", async () => {
   show("جارٍ إرسال الأحداث المعلّقة وجلب الأحداث الجديدة...");
   try {
     const result = await syncAyhemFederationNow();
+    lastForegroundSyncAt = Date.now();
     show("اكتملت المزامنة: أُرسل " + (result.pushed?.delivered || 0) +
       " حدث، واستُورد " + result.imported + " سجل، وتُرك " + result.duplicates +
       " سجل مطابقاً دون تكرار." + (result.hasMore ? " توجد دفعة أخرى؛ أعد المزامنة لجلبها." : ""));
@@ -95,6 +128,10 @@ try {
   await import("./public-config.js");
   const client = getAyhemSupabaseClient();
   client.auth.onAuthStateChange(() => { refresh(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refresh();
+  });
+  window.addEventListener("focus", () => refresh());
   await refresh();
 } catch (error) {
   show("تعذر تهيئة مزامنة federation: " + (error?.message || "خطأ"));

@@ -6,6 +6,7 @@ const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_P
 // Additional trusted origins may be supplied as a comma-separated env var.
 const ALLOWED_ORIGINS = new Set([
   "https://samiaymen107-rgb.github.io",
+  "https://localhost", // Capacitor Android WebView origin for this app.
   ...(Deno.env.get("AYHEM_FEDERATION_ALLOWED_ORIGINS") ?? "")
     .split(",").map((value) => value.trim()).filter(Boolean),
 ]);

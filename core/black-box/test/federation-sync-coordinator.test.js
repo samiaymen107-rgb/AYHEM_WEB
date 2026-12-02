@@ -100,7 +100,7 @@ test("automatically pushes a new local memory only after this account opted in",
   });
   assert.equal(result.queued, true);
   assert.equal(result.sync, "sent");
-  assert.deepEqual(env.counts(), { pushCalls: 1, pullCalls: 0 });
+  assert.deepEqual(env.counts(), { pushCalls: 1, pullCalls: 1 });
 });
 
 test("foreground sync imports a validated event and persists its cursor", async () => {

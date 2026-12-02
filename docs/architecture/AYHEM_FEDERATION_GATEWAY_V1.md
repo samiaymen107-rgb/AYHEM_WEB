@@ -1,6 +1,6 @@
 # AYHEM Federation Gateway v1
 
-Status: implementation candidate in review. The database migration and Edge Function are not deployed by this change.
+Status: deployed to the AYHEM Supabase project on 2026-12-02. Migration 202612020001_ayhem_federation_events_v1 is applied; Edge Function ayhem-federation is ACTIVE with JWT verification enabled.
 
 ## Scope
 - Authenticated, user-scoped append-only memory event push and pull.
@@ -9,31 +9,26 @@ Status: implementation candidate in review. The database migration and Edge Func
 - Cursor-based ordered pull.
 - Batch limit 25; event payload limit 100 KB; pull limit 100.
 - RLS is the authorization boundary. The Edge Function forwards the caller JWT and does not use a service-role key.
-- CORS uses the explicit `AYHEM_FEDERATION_ALLOWED_ORIGINS` comma-separated environment variable. Requests without an Origin header (native clients) still require a valid user JWT.
+- CORS allows only the exact AYHEM GitHub Pages origin https://samiaymen107-rgb.github.io and the Android Capacitor WebView origin https://localhost. Additional exact origins may be supplied through AYHEM_FEDERATION_ALLOWED_ORIGINS. No wildcard is permitted.
+- Android Capacitor uses https://localhost explicitly in capacitor.config.json. Requests without an Origin header (native transports) still require a valid user JWT.
 
-## Deploy prerequisites
-1. Review and apply `supabase/migrations/202612020001_ayhem_federation_events.sql`.
-2. Deploy `supabase/functions/ayhem-federation/index.ts` with JWT verification enabled.
-3. Configure `AYHEM_FEDERATION_ALLOWED_ORIGINS` to the exact trusted web origins. Do not use a wildcard.
-4. Configure the web/mobile client to call the gateway only after the user has enabled sync. No legacy IndexedDB migration is included.
+## Client integration
+- New cloud-memory records are copied into a per-user IndexedDB database and a durable outbox.
+- Each account/device must explicitly enable federation sync once in Account settings.
+- After opt-in, new records push immediately; the app also performs a rate-limited foreground push/pull when opened or refocused. The user can still request a manual sync.
+- Pulled events are integrity-checked, schema-validated, and lineage-checked before append-only local import.
+- Existing records are never overwritten. The cursor advances only after the full batch is validated and imported.
+- The assistant retrieves both private cloud memory and validated local federated memory.
+- No full chat transcript is synchronized. No background scheduler is enabled.
 
-## API
-POST `/functions/v1/ayhem-federation`
+## Data safety
+- No old cloud-memory rows or legacy IndexedDB/localStorage records were migrated. No legacy IndexedDB migration is included.
+- The federation table was empty at initial deployment; no historical records were backfilled.
+- Local federation databases are isolated by authenticated user ID.
+- Confirmed account deletion revokes local federation consent and attempts to delete only that account's local federation database.
+- Table grants: authenticated users have SELECT and INSERT; UPDATE and DELETE are denied. Anonymous users have no table privileges. RLS limits rows to auth.uid() = owner_id.
 
-Push:
-```json
-{"action":"push","events":[{"specversion":"1.0","id":"stable-event-id-0001","type":"org.ayhem.memory.record.appended.v1","source":"AYHEM_WEB","time":"2026-12-02T00:00:00.000Z","subject":"memory-record-id","datacontenttype":"application/json","dataschema":"https://ayhem.local/schemas/memory-record.v1.schema.json","traceid":"trace-id-000000001","data":{"schema_version":"1.0.0","record_id":"memory-record-id","record_type":"fact","created_at":"2026-12-02T00:00:00.000Z","source":{"kind":"user_input","reference":"chat"},"payload":{"content":"example","status":"confirmed","confidence":1,"tags":[]},"integrity":{"algorithm":"sha-256","digest":"computed-by-adapter"}}}]}
-```
-
-Pull:
-```json
-{"action":"pull","limit":50,"cursor":null}
-```
-
-The function requires `Authorization: Bearer <Supabase user access token>` and a valid Supabase API key in the `apikey` header. It never accepts a user ID from the client as an ownership selector.
-
-## Release gates still required
-- Add the reviewed client transport to the durable outbox with explicit opt-in, retry and cursor persistence.
-- Run integration tests for cross-user isolation, duplicate replay, digest conflict, cursor resume, offline retry and concurrent devices.
-- Configure the exact production CORS origins.
-- Verify backup/restore and operational monitoring before enabling background sync.
+## Remaining release verification
+- Complete a real two-device test using the user's authenticated account and explicit opt-in on both devices.
+- Verify backup/restore and operational monitoring before enabling any background sync.
+- Review remaining unrelated Supabase Auth/security-linter warnings separately; they are not caused by federation.

@@ -2,6 +2,19 @@ name: AYHEM Android Debug APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**.html"
+      - "**.js"
+      - "**.css"
+      - "integrations/**"
+      - "scripts/prepare-web.mjs"
+      - "package.json"
+      - "capacitor.config.json"
+      - "native-android/app/src/main/res/drawable/ic_ayhem_brain.xml"
+      - ".github/workflows/android-debug-apk.yml"
   push:
     branches:
       - integration/ayhem-app-foundation-v1
@@ -41,7 +54,20 @@ jobs:
       - name: Prepare web assets
         run: npm run android:prepare
       - name: Add Android platform
-        run: npx cap add android
+        run: |
+          if [ -f android/app/build.gradle ] || [ -f android/app/build.gradle.kts ]; then
+            echo "Capacitor Android platform already exists."
+          else
+            mkdir -p "$RUNNER_TEMP/ayhem-android-preserve"
+            if [ -d android ]; then
+              cp -a android/. "$RUNNER_TEMP/ayhem-android-preserve/"
+              rm -rf android
+            fi
+            npx cap add android
+            if [ -d "$RUNNER_TEMP/ayhem-android-preserve" ]; then
+              cp -an "$RUNNER_TEMP/ayhem-android-preserve/." android/
+            fi
+          fi
       - name: Sync Android project
         run: npx cap sync android
       - name: Apply AYHEM brand identity

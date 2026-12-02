@@ -1,8 +1,12 @@
 {
-  "appId": "com.ayhem.app",
+  "appId": "com.ayhem.ai",
   "appName": "AYHEM",
   "webDir": "www",
   "bundledWebRuntime": false,
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https"
+  },
   "android": {
     "allowMixedContent": false
   }

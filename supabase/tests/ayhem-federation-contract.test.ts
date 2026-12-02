@@ -25,6 +25,27 @@ Deno.test("federation CORS is restricted to the verified AYHEM web origin plus e
     new URL("../functions/ayhem-federation/index.ts", import.meta.url),
   );
   assertEquals(source.includes('"https://samiaymen107-rgb.github.io"'), true);
+  assertEquals(source.includes('"https://localhost"'), true);
   assertEquals(source.includes("AYHEM_FEDERATION_ALLOWED_ORIGINS"), true);
   assertEquals(source.includes("Access-Control-Allow-Origin"), true);
+});
+
+Deno.test("Android Capacitor package and secure local origin match the AYHEM release contract", async () => {
+  const config = JSON.parse(await Deno.readTextFile(
+    new URL("../../capacitor.config.json", import.meta.url),
+  ));
+  assertEquals(config.appId, "com.ayhem.ai");
+  assertEquals(config.server.hostname, "localhost");
+  assertEquals(config.server.androidScheme, "https");
+});
+
+
+Deno.test("native AYHEM assistant uses private memory automatically without a memory toggle", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../../native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt", import.meta.url),
+  );
+  assertEquals(source.includes("val allowMemorySharing = true"), true);
+  assertEquals(source.includes("onMemorySharingChange"), false);
+  assertEquals(source.includes("Checkbox(checked = allowMemorySharing"), false);
+  assertEquals(source.includes("معطّل افتراضياً"), false);
 });

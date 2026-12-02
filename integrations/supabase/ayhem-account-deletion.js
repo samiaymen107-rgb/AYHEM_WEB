@@ -1,4 +1,5 @@
 import { getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261124-2";
+import { clearAyhemFederationLocalData } from "./ayhem-federation-sync.js?v=20261202-federation1";
 
 const section = document.getElementById("accountDeletionSection");
 const form = document.getElementById("accountDeletionForm");
@@ -51,12 +52,21 @@ form?.addEventListener("submit", async event => {
       throw new Error("لم يؤكد الخادم اكتمال حذف الحساب. تواصل مع الدعم قبل إعادة المحاولة.");
     }
 
-    setStatus("تم حذف الحساب وبيانات AYHEM المرتبطة به. جارٍ إنهاء الجلسة المحلية...");
+    const deletedUserId = sessionData.session.user.id;
+    let federationLocalCleanup = true;
+    try {
+      await clearAyhemFederationLocalData(deletedUserId);
+    } catch {
+      federationLocalCleanup = false;
+    }
+    setStatus("تم حذف الحساب وبيانات AYHEM السحابية. جارٍ إنهاء الجلسة المحلية...");
     await client.auth.signOut({ scope: "local" }).catch(() => {});
     if (section) section.hidden = true;
     form.reset();
     window.dispatchEvent(new CustomEvent("ayhem:auth-session", { detail: { authenticated: false } }));
-    setStatus("اكتمل حذف الحساب. يمكنك إغلاق هذه الصفحة.");
+    setStatus(federationLocalCleanup
+      ? "اكتمل حذف الحساب والبيانات السحابية ونسخة مزامنة federation المحلية لهذا الحساب."
+      : "حُذف الحساب سحابياً، لكن تعذّر تأكيد تنظيف نسخة federation المحلية. أُوقفت موافقة المزامنة؛ قد تبقى نسخة محلية على هذا الجهاز.");
   } catch (error) {
     setStatus("تعذر إكمال الحذف: " + (error?.message || "خطأ غير معروف") + " إذا كان الحذف قد بدأ، أعد المحاولة بعد التحقق من حالة الحساب أو تواصل مع الدعم.");
   } finally {
