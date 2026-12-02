@@ -95,9 +95,11 @@ test("pull returns remote events without silently importing them", async () => {
 
 test("rejects insecure endpoints and invalid acknowledgement IDs", async () => {
   assert.throws(()=>createSupabaseFederationClient(base({supabaseUrl:"http://example.supabase.co"})),/federation_https_url_required/);
+  const outbox=makeOutbox();
   const client=createSupabaseFederationClient(base({
+    outbox,
     fetchImpl:async()=>({ok:true,json:async()=>({protocolVersion:"1",acknowledgements:[{eventId:"foreign",status:"accepted"}]})}),
   }));
   await assert.rejects(client.pushPending(),/federation_acknowledgement_invalid/);
-  assert.equal(client !== null, true);
+  assert.equal([...outbox.events.values()][0].status,"pending");
 });
