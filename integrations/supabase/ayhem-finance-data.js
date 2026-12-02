@@ -5,6 +5,15 @@ const BATCHES = "ayhem_finance_import_batches";
 const TYPES = new Set(["income", "expense"]);
 const SOURCES = new Set(["manual", "csv", "xlsx", "ocr", "bank_api"]);
 
+function isRealIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
+
 function validateTransaction(input) {
   if (!input || typeof input !== "object") throw new TypeError("INVALID_TRANSACTION");
   const date = String(input.transaction_date || "");
@@ -14,7 +23,7 @@ function validateTransaction(input) {
   const amount = Number(input.amount);
   const currency = String(input.currency || "TND").toUpperCase();
   const source = String(input.source_type || "manual");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error("INVALID_TRANSACTION_DATE");
+  if (!isRealIsoDate(date)) throw new Error("INVALID_TRANSACTION_DATE");
   if (!description || description.length > 500) throw new Error("INVALID_TRANSACTION_DESCRIPTION");
   if (!TYPES.has(type)) throw new Error("INVALID_TRANSACTION_TYPE");
   if (!category || category.length > 80) throw new Error("INVALID_TRANSACTION_CATEGORY");
@@ -34,7 +43,6 @@ function validateTransaction(input) {
     external_reference: input.external_reference ? String(input.external_reference).slice(0, 160) : null,
     dedupe_key: input.dedupe_key || null,
     notes: input.notes ? String(input.notes).slice(0, 1000) : null,
-    import_batch_id: input.import_batch_id || null,
   };
 }
 
@@ -80,25 +88,23 @@ export async function createAyhemFinanceImportBatch({ sourceType, sourceName, to
   return data;
 }
 
-// Call only after the user has reviewed and explicitly confirmed the import preview.
+// One database RPC makes row insertion and batch finalization atomic.
 export async function confirmAyhemFinanceImport(batchId, transactions) {
   await requireUser();
   if (!/^[0-9a-f-]{36}$/i.test(String(batchId || ""))) throw new Error("INVALID_IMPORT_BATCH_ID");
   if (!Array.isArray(transactions) || transactions.length < 1 || transactions.length > 1000) throw new Error("INVALID_IMPORT_ROWS");
-  const rows = transactions.map(row => ({ ...validateTransaction(row), import_batch_id: batchId }));
-  const client = getAyhemSupabaseClient();
-  const { data: batch, error: batchError } = await client.from(BATCHES)
-    .select("id,status,total_items").eq("id", batchId).single();
-  if (batchError) throw batchError;
-  if (batch.status !== "pending" || batch.total_items !== rows.length) throw new Error("IMPORT_BATCH_NOT_PENDING_OR_COUNT_MISMATCH");
-  const { data, error } = await client.from(TRANSACTIONS).insert(rows)
-    .select("id,transaction_date,description,transaction_type,category,amount,currency");
+  const rows = transactions.map(validateTransaction);
+  const { data: importedCount, error } = await getAyhemSupabaseClient()
+    .rpc("ayhem_confirm_finance_import", { p_batch_id: batchId, p_rows: rows });
   if (error) throw error;
-  const { error: updateError } = await client.from(BATCHES).update({
-    status: "imported", imported_items: data.length, failed_items: 0, reviewed_at: new Date().toISOString()
-  }).eq("id", batchId).eq("status", "pending");
-  if (updateError) throw updateError;
-  return data;
+  if (Number(importedCount) !== rows.length) throw new Error("IMPORT_COUNT_MISMATCH");
+  const { data, error: readError } = await getAyhemSupabaseClient()
+    .from(TRANSACTIONS)
+    .select("id,transaction_date,description,transaction_type,category,amount,currency")
+    .eq("import_batch_id", batchId)
+    .order("transaction_date", { ascending: false });
+  if (readError) throw readError;
+  return data || [];
 }
 
 export async function deleteAyhemFinanceTransaction(id) {
