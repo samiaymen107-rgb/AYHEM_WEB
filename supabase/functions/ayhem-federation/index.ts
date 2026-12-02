@@ -2,10 +2,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
-const ALLOWED_ORIGINS = new Set(
-  (Deno.env.get("AYHEM_FEDERATION_ALLOWED_ORIGINS") ?? "")
+// The deployed AYHEM web client uses this exact GitHub Pages origin.
+// Additional trusted origins may be supplied as a comma-separated env var.
+const ALLOWED_ORIGINS = new Set([
+  "https://samiaymen107-rgb.github.io",
+  ...(Deno.env.get("AYHEM_FEDERATION_ALLOWED_ORIGINS") ?? "")
     .split(",").map((value) => value.trim()).filter(Boolean),
-);
+]);
 const EVENT_TYPE = "org.ayhem.memory.record.appended.v1";
 const MAX_EVENTS = 25;
 const MAX_EVENT_BYTES = 100_000;
