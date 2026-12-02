@@ -1,0 +1,3 @@
+date,description,type,category,amount,currency
+2026-11-03,Card purchase,expense,Shopping,18.500,TND
+2026-11-04,Incoming transfer,income,Transfer,120.000,TND
