@@ -454,6 +454,10 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
   .app.chat-mode .welcome-signal{margin-top:3px}
 }
 
+#screen-account .panel{overflow-y:auto;overscroll-behavior:contain}
+#federationSyncSection{flex:0 0 auto;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+#federationSyncSection>p{margin:0;line-height:1.6;font-size:.78rem}
+#federationSyncSection .actions{grid-template-columns:1fr 1fr}
 </style>
 </head>
 <body>
@@ -560,6 +564,16 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
         <div class="actions"><button class="primary" id="authRecoverySubmit" type="submit">حفظ كلمة المرور الجديدة</button></div>
       </form>
       <button class="secondary" id="authSignOut" type="button" hidden>تسجيل الخروج</button>
+      <section id="federationSyncSection" class="panel" aria-labelledby="federationSyncTitle">
+        <h3 id="federationSyncTitle">مزامنة أحداث الذاكرة بين تطبيقات AYHEM</h3>
+        <p>هذا إعداد مستقل عن حفظ الذاكرة السحابية. عند التفعيل تُرسل أحداث الذاكرة الجديدة وتُجلب أحداث حسابك من التطبيقات الأخرى. لا تُرسل المحادثات كاملة، ولا تُنقل السجلات القديمة، ولا تعمل المزامنة في الخلفية. الموافقة خاصة بهذا الحساب وعلى هذا الجهاز.</p>
+        <div class="actions">
+          <button class="primary" id="ayhemFederationEnable" type="button" disabled>تفعيل المزامنة</button>
+          <button class="secondary" id="ayhemFederationNow" type="button" hidden disabled>مزامنة الآن</button>
+          <button class="secondary" id="ayhemFederationDisable" type="button" hidden disabled>إيقاف المزامنة</button>
+        </div>
+        <p id="ayhemFederationStatus" class="ai-status" role="status" aria-live="polite">سجّل الدخول لإدارة مزامنة أحداث AYHEM.</p>
+      </section>
       <section id="accountDeletionSection" class="panel" hidden aria-labelledby="accountDeletionTitle">
         <h3 id="accountDeletionTitle">حذف الحساب والبيانات</h3>
         <p>هذا الإجراء نهائي. سيحذف سجلات حسابك وملفات مكتبتك الخاصة. قد تبقى نسخ احتياطية وفق دورات الاحتفاظ لدى مزوّدي الخدمة.</p>
@@ -611,6 +625,7 @@ navigate("ai");
 </script>
 <script type="module" src="AYHEM_MASTER_ORCHESTRATOR.js?v=20261125-single-screen"></script>
 <script type="module" src="./integrations/supabase/ayhem-auth-ui.js?v=20261129-signup1"></script>
+<script type="module" src="./integrations/supabase/ayhem-federation-ui.js?v=20261202-federation1"></script>
 <script type="module" src="./integrations/supabase/ayhem-account-deletion.js?v=20261129-account-delete"></script>
 <script type="module" src="./integrations/supabase/ayhem-memory-ui.js?v=20261126-knowledge2"></script>
 <script type="module" src="./integrations/supabase/ayhem-file-library.js?v=20261126-scanned-pdf1"></script>
