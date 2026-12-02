@@ -396,15 +396,18 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       const assistantBubble = documentRef.createElement("div");
       assistantBubble.className = "assistant-message";
       assistantBubble.setAttribute("role", "status");
-      assistantBubble.textContent = "يفكر أيهم...";
+      assistantBubble.textContent = "أيهم يفهم سؤالك ويجهّز الإجابة";
+      assistantBubble.classList.add("is-thinking");
+      assistantBubble.setAttribute("aria-label", "أيهم يعالج سؤالك الآن");
       conversation.append(assistantBubble);
       output = assistantBubble;
       conversationResizeObserver?.observe(assistantBubble);
       conversation.append(feedbackPanel, reasoningPanel);
       scrollConversationToLatest();
     }
-    status.textContent = "يفكر أيهم…";
-    output.textContent = "لحظة…";
+    status.textContent = "أيهم يعالج سؤالك…";
+    output.textContent = "أيهم يفهم سؤالك ويجهّز الإجابة";
+    output.classList?.add("is-thinking");
     try {
       const localGreeting = getAyhemLocalGreeting(prompt);
       if (localGreeting) {
@@ -452,6 +455,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         return;
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
+      output.textContent = "أيهم يراجع المطلوب ويحضّر الرد…";
       const reasoningContext = [
         buildAyhemReasoningContext(reasoningPlan),
         buildAyhemVerificationContext(prompt),
@@ -461,7 +465,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
       const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "", shortTermContext);
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
-      reasoningPanel.hidden = false;
+      reasoningPanel.hidden = true;
       const verification = verifyAyhemAnswer(prompt, result.output);
       const cleanOutput = cleanAyhemReply(result.output) || "تعذّر عرض ردّ المساعد. أعد المحاولة.";
       renderAyhemAssistantMessage(output, cleanOutput, documentRef);
