@@ -11,7 +11,7 @@ function withTimeout(promise, label, ms = 10000) {
   ]).finally(() => clearTimeout(timer));
 }
 
-import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext, buildAyhemShortTermContext } from "./ayhem-memory-context.js";
+import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext } from "./ayhem-memory-context.js";
 import { createAyhemLocalLearningStore } from "./ayhem-local-learning.js";
 import { queueAyhemFederationMemory, listLocalAyhemFederationMemory } from "../supabase/ayhem-federation-sync.js?v=20261202-federation1";
 import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "./ayhem-reasoning-core.js";
@@ -127,7 +127,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
       }
       return Object.freeze({ ...saved, federationSync });
     },
-    async ask(prompt, reasoningContext = "", localLearningContext = "", shortTermContext = "") {
+    async ask(prompt, reasoningContext = "", localLearningContext = "", conversationHistory = []) {
       const session = await getAyhemSession();
       if (!session?.access_token) throw new Error("authentication_required");
       const controller = new AbortController();
@@ -193,7 +193,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
           body: {
             message: prompt,
             reasoning_context: typeof reasoningContext === "string" ? reasoningContext.slice(0, 4000) : "",
-            short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
+            conversation_history: Array.isArray(conversationHistory) ? conversationHistory.slice(-8).map(turn => ({ role: turn?.role === "assistant" ? "assistant" : "user", content: typeof turn?.content === "string" ? turn.content.slice(0, 900) : "" })).filter(turn => turn.content.trim()) : [],
             memory_context: allowMemorySharing ? memoryContext : "",
             project_summary_context: allowMemorySharing ? projectSummaryContext : "",
             local_learning_context: allowMemorySharing ? localLearningContext : "",
@@ -575,7 +575,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         buildAyhemVerificationContext(prompt),
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
-      const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
+      const conversationHistory = shortTermTurns.slice(-8).map(turn => ({ role: turn.role, content: turn.content }));
       // Save durable user facts before remote inference so a provider quota/error
       // cannot discard the user's learning. Memory errors never block chat.
       if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
@@ -587,7 +587,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
           await client.saveMemory(prompt, ["user-memory", "automatic-learning", "user-provided-fact"]);
         } catch { /* keep the answer path available if cloud memory is temporarily offline */ }
       }
-      const result = await client.ask(prompt, reasoningContext, localLearningContext, shortTermContext);
+      const result = await client.ask(prompt, reasoningContext, localLearningContext, conversationHistory);
       await showThinkingStage("٣/٥ — تحليل السياق ومراجعة المعلومات المسترجعة…");
       await showThinkingStage("٤/٥ — استشراف المطلوب والتحقق من ملاءمة الرد…");
       await showThinkingStage("٥/٥ — إعداد الإجابة النهائية…");
@@ -616,7 +616,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         : result.memoryRecordsUsed
           ? " استُخدمت " + result.memoryRecordsUsed + " سجلات ذاكرة ذات صلة."
           : result.memorySharingDisabled
-            ? " لم تُقرأ الذاكرة ولم تُرسل لأن الموافقة غير مفعّلة."
+            ? " لم تُشارك الذاكرة مع مزوّد الذكاء الاصطناعي لأن الموافقة غير مفعّلة؛ بقيت خاصة بحسابك."
             : " لم يُعثر على سجلات ذاكرة ذات صلة.";
       shortTermTurns.push({ role: "user", content: prompt }, { role: "assistant", content: cleanOutput });
       if (shortTermTurns.length > 12) shortTermTurns.splice(0, shortTermTurns.length - 12);
