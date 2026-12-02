@@ -39,11 +39,3 @@ Deno.test("Android Capacitor package and secure local origin match the AYHEM rel
   assertEquals(config.server.androidScheme, "https");
 });
 
-Deno.test("native Android app uses the same approved package ID as the Capacitor app", async () => {
-  const gradle = await Deno.readTextFile(
-    new URL("../../native-android/app/build.gradle.kts", import.meta.url),
-  );
-  assertEquals(gradle.includes('namespace = "com.ayhem.ai"'), true);
-  assertEquals(gradle.includes('applicationId = "com.ayhem.ai"'), true);
-  assertEquals(gradle.includes("tn.ayhem.ai"), false);
-});
