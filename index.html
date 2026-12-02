@@ -338,6 +338,9 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
   .app.chat-mode .welcome-prompts button,.app.chat-mode .composer-tool,.app.chat-mode .chat-send{transition:none}
 }
 
+/* Chat-first product surface: hide the promotional launcher and keep navigation in the chat menu. */
+#screen-home{display:none!important}
+.app.chat-mode #screen-home{display:none!important}
 /* Keep technical memory diagnostics and OCR configuration out of the way until requested. */
 .advanced-tools{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#08182a88}
 .advanced-tools summary{cursor:pointer;color:var(--muted);font-size:.82rem;font-weight:700;list-style:none}
@@ -369,7 +372,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 </div>
 </section>
 <section class="screen chat-screen active" id="screen-ai" aria-label="محادثة أيهم">
-  <div class="chat-top"><div><strong>أيهم</strong><small id="aiConnectionStatus" role="status" aria-live="polite">جارٍ تهيئة الاتصال...</small></div><span class="chat-mark" aria-hidden="true">A</span><button class="chat-menu" id="chatMenuBtn" type="button" aria-label="فتح سجل المحادثة والتنقل" aria-expanded="false">☰</button></div><div class="chat-drawer-backdrop" id="chatDrawerBackdrop" hidden></div><aside class="chat-drawer" id="chatDrawer" aria-label="سجل المحادثة والتنقل" aria-hidden="true"><div class="chat-drawer-head"><strong>القائمة</strong><button id="chatDrawerClose" type="button" aria-label="إغلاق القائمة">×</button></div><button type="button" id="chatHistoryTop">سجل المحادثة الحالية</button><button type="button" data-chat-go="home">الرئيسية</button><button type="button" data-chat-go="memory">الذاكرة السحابية</button><button type="button" data-chat-go="account">الحساب</button></aside>
+  <div class="chat-top"><div><strong>أيهم</strong><small id="aiConnectionStatus" role="status" aria-live="polite">جارٍ تهيئة الاتصال...</small></div><span class="chat-mark" aria-hidden="true">A</span><button class="chat-menu" id="chatMenuBtn" type="button" aria-label="فتح سجل المحادثة والتنقل" aria-expanded="false">☰</button></div><div class="chat-drawer-backdrop" id="chatDrawerBackdrop" hidden></div><aside class="chat-drawer" id="chatDrawer" aria-label="سجل المحادثة والتنقل" aria-hidden="true"><div class="chat-drawer-head"><strong>القائمة</strong><button id="chatDrawerClose" type="button" aria-label="إغلاق القائمة">×</button></div><button type="button" id="chatHistoryTop">سجل المحادثة الحالية</button><button type="button" data-chat-go="memory">الذاكرة السحابية</button><button type="button" data-chat-go="account">الحساب</button></aside>
   <div id="aiConversation" class="chat-history" aria-live="polite">
     <div class="welcome-card" id="ayhemWelcome">
       <div class="welcome-orb"><span class="welcome-ar">أيهم</span><span class="welcome-en">AYHEM</span><span class="welcome-signal"></span></div>
@@ -468,7 +471,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
     </section></div></section>
 </div>
 <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-<button data-go="home" aria-current="page">الرئيسية</button><button data-go="ai">أيهم AI</button><button data-go="memory">الذاكرة</button><button data-go="account">الحساب</button>
+<button data-go="ai">أيهم AI</button><button data-go="memory">الذاكرة</button><button data-go="account">الحساب</button>
 </nav>
 </main>
 <script>
@@ -487,7 +490,7 @@ const screens=[...document.querySelectorAll(".screen")];
   viewport?.addEventListener("scroll",update,{passive:true});
   window.addEventListener("resize",update,{passive:true});
 })();
-function navigate(name){document.querySelector(".app")?.classList.toggle("chat-mode",name==="ai");screens.forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&b.closest(".bottom-nav")){if(b.dataset.go===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});}
+function navigate(name){if(name==="home")name="ai";document.querySelector(".app")?.classList.toggle("chat-mode",name==="ai");screens.forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&b.closest(".bottom-nav")){if(b.dataset.go===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)navigate(b.dataset.go)});
 const chatMenu=document.getElementById("chatMenuBtn"),chatDrawer=document.getElementById("chatDrawer"),chatBackdrop=document.getElementById("chatDrawerBackdrop");
 function setChatDrawer(open){chatDrawer?.setAttribute("aria-hidden",String(!open));if(chatDrawer)chatDrawer.hidden=!open;if(chatBackdrop)chatBackdrop.hidden=!open;chatMenu?.setAttribute("aria-expanded",String(open));}
