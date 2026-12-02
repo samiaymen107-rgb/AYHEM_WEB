@@ -15,7 +15,7 @@ Status: deployed to the AYHEM Supabase project on 2026-12-02. Migration 20261202
 ## Client integration
 - New cloud-memory records are copied into a per-user IndexedDB database and a durable outbox.
 - Each account/device must explicitly enable federation sync once in Account settings.
-- After opt-in, new records push while the app is foregrounded; the user can manually run a push/pull cycle to import other apps' events.
+- After opt-in, new records push immediately; the app also performs a rate-limited foreground push/pull when opened or refocused. The user can still request a manual sync.
 - Pulled events are integrity-checked, schema-validated, and lineage-checked before append-only local import.
 - Existing records are never overwritten. The cursor advances only after the full batch is validated and imported.
 - The assistant retrieves both private cloud memory and validated local federated memory.
