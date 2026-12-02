@@ -357,9 +357,13 @@ Deno.test("AI gateway: two-tier router and three-layer memory contracts", async 
   includes(router, "openai/gpt-oss-120b", "Strong tier must default to Groq GPT-OSS 120B");
   includes(source, "selectAyhemModel(message", "Gateway must select a model from the server-side router");
   includes(source, "body.short_term_context.slice(0, 3000)", "Session memory must be bounded");
+  includes(source, "normalizeConversationHistory(body.conversation_history)", "Gateway must normalize role-based conversation history");
+  includes(source, "value.slice(-8)", "Gateway must cap prior conversation to the latest eight turns");
+  includes(source, "...conversationHistory", "Groq chat request must preserve previous user and assistant roles");
   includes(source, "body.project_summary_context.slice(0, 3000)", "Project summary must be bounded");
   includes(source, "memorySharingConsent && typeof body.project_summary_context === \"string\"", "Project summary must require explicit memory consent");
   includes(memory, "project-summary", "Project summary must require an explicit record tag");
   includes(memory, "buildAyhemShortTermContext", "Short-term memory builder must be available");
   includes(await read("integrations/ai-network/ayhem-ai-ui.js"), "if (nextUserId !== activeMemoryUserId) shortTermTurns.length = 0", "Session memory must be cleared when the authenticated user changes");
+  includes(await read("integrations/ai-network/ayhem-ai-ui.js"), "conversation_history: Array.isArray(conversationHistory)", "Web chat must send bounded role-based conversation history");
 });
