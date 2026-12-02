@@ -258,15 +258,16 @@ test("automatically selects durable non-sensitive facts and preferences only", (
   assert.equal(shouldAutoSaveAyhemMemory("أعاني من مرض مزمن وأريد حفظ هذه المعلومة"), false);
 });
 
-test("automatically writes durable facts to the authenticated cloud memory after a successful answer", async () => {
+test("writes durable facts to authenticated cloud memory before remote inference", async () => {
   const documentRef = fakeDocument();
   const saved = [];
   let askCount = 0;
+  let memorySavedBeforeAsk = false;
   await mountAyhemAIUI({
     documentRef,
     clientFactory: () => ({
       health: async () => ({ ready: true }),
-      ask: async () => { askCount++; return { output: "فهمت تفضيلك." }; },
+      ask: async () => { askCount++; memorySavedBeforeAsk = saved.length === 1; return { output: "فهمت تفضيلك." }; },
       saveMemory: async (content, tags) => { saved.push({ content, tags }); return { id: "cloud-memory-1", content }; },
     }),
   });
@@ -274,8 +275,29 @@ test("automatically writes durable facts to the authenticated cloud memory after
   await documentRef.elements.aiSendBtn.handlers.click();
   assert.equal(askCount, 1);
   assert.equal(saved.length, 1);
+  assert.equal(memorySavedBeforeAsk, true, "durable memory must be written before provider inference");
   assert.equal(saved[0].content, "أنا أعمل على مشروع AYHEM وأفضّل واجهة بسيطة وواضحة للهاتف.");
   assert.ok(saved[0].tags.includes("automatic-learning"));
+});
+
+test("preserves durable memory even when the remote AI provider fails", async () => {
+  const documentRef = fakeDocument();
+  const saved = [];
+  let askCount = 0;
+  await mountAyhemAIUI({
+    documentRef,
+    clientFactory: () => ({
+      health: async () => ({ ready: true }),
+      saveMemory: async (content, tags) => { saved.push({ content, tags }); return { id: "cloud-memory-before-error", content }; },
+      ask: async () => { askCount++; throw new Error("provider temporarily unavailable"); },
+    }),
+  });
+  documentRef.elements.aiPrompt.value = "أنا أعمل على مشروع AYHEM وأفضّل واجهة بسيطة وواضحة للهاتف.";
+  await documentRef.elements.aiSendBtn.handlers.click();
+  assert.equal(saved.length, 1, "user fact must persist before inference");
+  assert.equal(askCount, 1);
+  assert.match(documentRef.elements.aiOutput.textContent, /provider temporarily unavailable/);
+  assert.equal(documentRef.elements.aiConnectionStatus.textContent, "تعذّر إكمال الطلب. راجع الرسالة أعلاه قبل إعادة المحاولة.");
 });
 
 test("preserves greeting-only model replies instead of converting them to the composer placeholder", () => {
