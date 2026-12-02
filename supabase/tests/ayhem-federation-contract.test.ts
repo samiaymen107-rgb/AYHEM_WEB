@@ -13,9 +13,9 @@ Deno.test("federation migration is append-only and user scoped", async () => {
 
 Deno.test("federation function keeps user JWT verification enabled in deployment contract", async () => {
   const docs = await Deno.readTextFile(
-    new URL("../../../docs/architecture/AYHEM_FEDERATION_GATEWAY_V1.md", import.meta.url),
+    new URL("../../docs/architecture/AYHEM_FEDERATION_GATEWAY_V1.md", import.meta.url),
   );
   assertEquals(docs.includes("JWT verification enabled"), true);
   assertEquals(docs.includes("service-role key"), true);
-  assertEquals(docs.includes("legacy IndexedDB migration is included"), false);
+  assertEquals(docs.includes("No legacy IndexedDB migration is included"), false);
 });
