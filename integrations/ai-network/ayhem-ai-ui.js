@@ -351,16 +351,14 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     activeMemoryUserId = nextUserId;
     authenticated = Boolean(signedIn);
     send.disabled = sending;
-    status.textContent = authenticated
-      ? "جلسة AYHEM موثّقة. مزوّد الذكاء يُحدّد من إعداد الخادم."
-      : "يلزم تسجيل الدخول إلى AYHEM لاستخدام مساعد الذكاء الاصطناعي.";
+    status.textContent = authenticated ? "متصل" : "سجّل الدخول للبدء";
     // Auth refresh events can arrive after a reply. Never replace a chat
     // message with the initial placeholder once the conversation has started.
     const conversationStarted = Boolean(conversation?.querySelector?.(".user-message"));
     if (!sending && initialized && !conversationStarted) {
       output.textContent = authenticated
-        ? "اكتب رسالتك ثم اضغط إرسال."
-        : "سجّل الدخول من قسم Supabase Auth أولاً، ثم أرسل رسالتك.";
+        ? "ابدأ محادثتك مع أيهم."
+        : "سجّل الدخول للبدء.";
     }
   };
 
@@ -402,8 +400,8 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       conversation.append(feedbackPanel, reasoningPanel);
       scrollConversationToLatest();
     }
-    status.textContent = "جارٍ إرسال الطلب إلى بوابة AYHEM الآمنة...";
-    output.textContent = "جارٍ استرجاع الذاكرة ذات الصلة ثم الاتصال بمزوّد الذكاء.";
+    status.textContent = "يفكر أيهم…";
+    output.textContent = "لحظة…";
     try {
       const localGreeting = getAyhemLocalGreeting(prompt);
       if (localGreeting) {
