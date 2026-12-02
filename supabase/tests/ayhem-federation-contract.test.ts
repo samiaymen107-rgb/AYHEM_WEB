@@ -8,7 +8,7 @@ Deno.test("federation migration is append-only and user scoped", async () => {
   assertEquals(migration.includes("using ((select auth.uid()) = owner_id)"), true);
   assertEquals(migration.includes("with check ((select auth.uid()) = owner_id)"), true);
   assertEquals(migration.includes("unique (owner_id, event_id)"), true);
-  assertEquals(/grant\\s+update|grant\\s+delete/i.test(migration), false);
+  assertEquals(/grant\s+update|grant\s+delete/i.test(migration), false);
 });
 
 Deno.test("federation function keeps user JWT verification enabled in deployment contract", async () => {
