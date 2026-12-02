@@ -17,6 +17,14 @@ Deno.test("federation function keeps user JWT verification enabled in deployment
   );
   assertEquals(docs.includes("JWT verification enabled"), true);
   assertEquals(docs.includes("service-role key"), true);
-  // The no-migration guarantee is intentional and must remain documented.
   assertEquals(docs.includes("No legacy IndexedDB migration is included"), true);
+});
+
+Deno.test("federation CORS is restricted to the verified AYHEM web origin plus explicit additions", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../functions/ayhem-federation/index.ts", import.meta.url),
+  );
+  assertEquals(source.includes('"https://samiaymen107-rgb.github.io"'), true);
+  assertEquals(source.includes("AYHEM_FEDERATION_ALLOWED_ORIGINS"), true);
+  assertEquals(source.includes("Access-Control-Allow-Origin"), true);
 });
