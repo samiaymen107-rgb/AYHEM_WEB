@@ -173,7 +173,11 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
                 const suffix = Number.isFinite(retryAfter) && retryAfter > 0
                   ? " أعد المحاولة بعد " + Math.ceil(retryAfter) + " ثانية."
                   : "";
-                throw new Error(payload.error + suffix);
+                const requestError = new Error(payload.error + suffix);
+                if (Number.isFinite(retryAfter) && retryAfter > 0) {
+                  requestError.retryAfterSeconds = Math.min(3600, Math.ceil(retryAfter));
+                }
+                throw requestError;
               }
             } catch (parseError) {
               if (parseError instanceof Error && parseError.message !== "Unexpected end of JSON input") throw parseError;
@@ -306,6 +310,8 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   let authenticated = false;
   let sending = false;
   let initialized = false;
+  let retryBlockedUntil = 0;
+  let retryTimer = null;
   let voiceModeEnabled = false;
   let speechRecognition = null;
   const voiceButton = documentRef?.getElementById("aiVoiceBtn");
@@ -426,6 +432,12 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     const prompt = typeof input.value === "string" ? input.value.trim() : "";
     if (!prompt) { output.textContent = "اكتب سؤالاً أولاً."; status.textContent = "بانتظار رسالتك."; return; }
     if (sending) return;
+    const retryRemaining = Math.ceil((retryBlockedUntil - Date.now()) / 1000);
+    if (retryRemaining > 0) {
+      output.textContent = "بلغ مزوّد الذكاء حد الاستخدام. انتظر " + retryRemaining + " ثانية قبل إعادة المحاولة.";
+      status.textContent = "إعادة الإرسال متوقفة مؤقتاً لتجنب استهلاك طلبات إضافية.";
+      return;
+    }
     if (initializationError) {
       output.textContent = "تعذر تهيئة خدمة المصادقة: " + initializationError;
       status.textContent = "فشل إعداد اتصال AYHEM/Supabase.";
@@ -591,10 +603,23 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       feedbackPanel.hidden = true;
       reasoningPanel.hidden = true;
       output.textContent = String(error?.message || error || "حدث خطأ غير معروف.").slice(0, 500);
+      const retryAfter = Number(error?.retryAfterSeconds);
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        const boundedRetry = Math.min(3600, Math.ceil(retryAfter));
+        retryBlockedUntil = Date.now() + boundedRetry * 1000;
+        if (retryTimer !== null) clearTimeout(retryTimer);
+        send.disabled = true;
+        retryTimer = setTimeout(() => {
+          retryBlockedUntil = 0;
+          retryTimer = null;
+          if (!sending) send.disabled = false;
+          status.textContent = "يمكنك المحاولة مجدداً.";
+        }, boundedRetry * 1000);
+      }
       status.textContent = "تعذّر إكمال الطلب. راجع الرسالة أعلاه قبل إعادة المحاولة.";
     } finally {
       sending = false;
-      send.disabled = false;
+      send.disabled = Date.now() < retryBlockedUntil;
       scrollConversationToLatest();
     }
   };
