@@ -15,9 +15,10 @@ test("official site is Arabic RTL and mobile responsive", () => {
 });
 
 test("official site links to the existing app and legal/support pages", async () => {
-  for (const rel of ["../index.html", "../privacy.html", "../terms.html", "../support.html"]) {
-    assert.ok(page.includes(`href="${rel}"`), `missing link: ${rel}`);
-    await readFile(resolve(dirname(pagePath), rel), "utf8");
+  for (const file of ["index.html", "privacy.html", "terms.html", "support.html"]) {
+    const publishedPath = `app/${file}`;
+    assert.ok(page.includes(`href="${publishedPath}"`), `missing link: ${publishedPath}`);
+    await readFile(resolve(dirname(pagePath), "..", file), "utf8");
   }
 });
 
@@ -36,4 +37,13 @@ test("site does not expose an unverified APK download or payment integration", (
 test("site has no external runtime dependencies", () => {
   assert.doesNotMatch(page, /<script[^>]+src=["']https?:/i);
   assert.doesNotMatch(page, /<link[^>]+href=["']https?:/i);
+});
+
+
+test("Pages deployment publishes the landing page at root and preserves the app under /app", async () => {
+  const workflow = await readFile(resolve(here, "../.github/workflows/ayhem-pages-deploy.yml"), "utf8");
+  assert.match(workflow, /upload-pages-artifact/);
+  assert.match(workflow, /deploy-pages/);
+  assert.match(workflow, /cp site\/index\.html _site\/index\.html/);
+  assert.match(workflow, /_site\/app/);
 });
