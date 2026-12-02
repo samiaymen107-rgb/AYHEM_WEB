@@ -3,7 +3,6 @@
 مشروع Android مستقل باستخدام Kotlin وJetpack Compose.
 
 ## إعدادات البناء
-- Application ID / namespace: com.ayhem.ai
 - compileSdk: 34
 - targetSdk: 34
 - minSdk: 24
@@ -20,3 +19,5 @@
 - شاشة المساعد متصلة بخدمة AYHEM السحابية عبر Edge Function، وتستخدم جلسة Supabase مع تجديد رمز الدخول.
 - مزامنة TinyFish ونقل بيانات الإصدار القديم خارج نطاق هذه النسخة.
 - لا يمكن ضمان التوافق المطلق قبل اختبار APK على أجهزة فعلية متعددة.
+
+ملاحظة: هذا مشروع Kotlin تجريبي مستقل بمعرّف tn.ayhem.ai؛ نسخة التوزيع الأساسية المعتمدة هي تطبيق Capacitor بمعرّف com.ayhem.ai.
