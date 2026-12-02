@@ -162,7 +162,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
             short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
             memory_context: memoryContext,
             project_summary_context: projectSummaryContext,
-            local_learning_context: allowMemorySharing && typeof localLearningContext === "string" ? localLearningContext : "",
+            local_learning_context: allowMemorySharing ? localLearningContext : "",
             memory_sharing_consent: allowMemorySharing,
           },
           signal: controller.signal,
@@ -518,7 +518,6 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
       const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
-      const allowMemorySharing = true;
       const result = await client.ask(prompt, reasoningContext, localLearningContext, shortTermContext);
       // Persist clear user-provided facts and preferences in the background. Never store every chat turn.
       if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
