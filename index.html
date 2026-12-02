@@ -160,6 +160,184 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 main.app.chat-mode>.topbar,main.app.chat-mode>.bottom-nav{display:none!important}
 main.app.chat-mode>.workspace>#screen-ai{display:flex!important}
 main.app.chat-mode>.workspace>#screen-home{display:none!important}
+
+
+/* AYHEM mobile-first premium system: deep navy, electric blue, glass surfaces */
+:root{
+  --bg:#07111f;--surface:#101d30;--surface2:#142840;--text:#f4f8ff;--muted:#9eafc4;
+  --gold:#8fc8ff;--line:rgba(145,183,225,.16);--ayhem-blue:#398bff;--ayhem-cyan:#56d5e8;
+  --ayhem-glass:rgba(13,27,45,.88);
+}
+html{background:#07111f;overscroll-behavior:none}
+body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transparent 48%),linear-gradient(180deg,#09182a 0%,#080f1b 58%,#060b13 100%)}
+.app.chat-mode{background:transparent;color:var(--text)}
+.app.chat-mode .workspace,.app.chat-mode #screen-ai{background:transparent}
+.app.chat-mode .chat-top{
+  height:60px;flex-basis:60px;min-height:60px;padding-inline:18px;
+  border-bottom:1px solid rgba(142,190,239,.12);
+  background:rgba(7,17,31,.78);backdrop-filter:blur(22px) saturate(145%);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+.app.chat-mode .chat-top strong{font-size:1.04rem;font-weight:760;letter-spacing:.01em}
+.app.chat-mode .chat-top small{font-size:.7rem;color:#9bb0c8}
+.app.chat-mode .chat-mark{
+  width:36px;height:36px;border-radius:13px;
+  background:linear-gradient(145deg,#a6dcff,#398bff 68%,#2358bb);
+  color:#06172b;font-weight:900;box-shadow:0 5px 20px rgba(43,132,255,.24),inset 0 1px rgba(255,255,255,.55)
+}
+.app.chat-mode .chat-menu{
+  width:40px;height:40px;border-radius:14px;border:1px solid rgba(155,195,239,.16);
+  background:rgba(255,255,255,.055);color:#e7f2ff;font-size:18px;
+}
+.app.chat-mode .chat-history{
+  padding:clamp(18px,4vh,34px) clamp(16px,4.5vw,30px) 28px;gap:20px;
+  scrollbar-width:thin;scrollbar-color:rgba(104,158,218,.35) transparent;
+}
+.app.chat-mode .welcome-card{max-width:560px;padding:24px 12px 34px;color:#a9bbd0}
+.app.chat-mode .welcome-orb{
+  width:88px;min-height:88px;border-radius:28px;padding:10px;
+  border:1px solid rgba(104,192,255,.42);
+  background:radial-gradient(circle at 28% 20%,#274d76,#142c48 58%,#0e1c30);
+  box-shadow:0 0 0 7px rgba(62,148,255,.055),0 16px 44px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.14);
+}
+.app.chat-mode .welcome-orb:before{border-color:rgba(115,200,255,.24)}
+.app.chat-mode .welcome-orb:after{border-color:rgba(81,197,235,.24);box-shadow:0 0 0 12px rgba(81,197,235,.04),0 0 0 25px rgba(81,197,235,.025)}
+.app.chat-mode .welcome-ar{color:#d8edff;text-shadow:0 0 22px rgba(77,173,255,.35)}
+.app.chat-mode .welcome-en{color:#72d9ee}
+.app.chat-mode .welcome-signal{background:linear-gradient(90deg,transparent,#398bff,#56d5e8,transparent);box-shadow:0 0 14px rgba(75,180,255,.6)}
+.app.chat-mode .welcome-card h1{font-size:clamp(1.35rem,5.2vw,1.75rem);font-weight:680;letter-spacing:-.025em;margin:17px 0 20px}
+.app.chat-mode .welcome-prompts{gap:9px}
+.app.chat-mode .welcome-prompts button{
+  min-height:42px;padding:9px 15px;border-radius:999px;
+  border:1px solid rgba(139,184,232,.2);background:rgba(22,47,74,.58);
+  color:#d5e7fa;font-size:.8rem;font-weight:580;
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
+}
+.app.chat-mode .welcome-prompts button:active{transform:scale(.97);background:rgba(42,105,166,.38);border-color:rgba(96,184,255,.5)}
+.app.chat-mode .chat-history>.user-message{
+  max-width:min(88%,620px);padding:13px 17px;border-radius:20px 20px 6px 20px;
+  border:1px solid rgba(105,176,255,.2);
+  background:linear-gradient(145deg,#1c4e7c,#173653 78%);
+  box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.055);
+  color:#f2f8ff;font-size:.94rem;line-height:1.8;
+}
+.app.chat-mode .chat-history>.assistant-message{
+  padding:4px 2px 18px;color:#eef5ff;font-size:1rem;line-height:1.95;
+  letter-spacing:.002em;
+}
+.app.chat-mode .assistant-message h2,.app.chat-mode .assistant-message h3,.app.chat-mode .assistant-message h4{
+  color:#d7edff;font-weight:750;letter-spacing:-.015em
+}
+.app.chat-mode .assistant-message .ai-sentence strong{color:#8ed9ff}
+.app.chat-mode .assistant-message .ai-md-list li::marker{color:#5bbbe9}
+.app.chat-mode .assistant-message pre,.app.chat-mode .assistant-message .ai-md-code{
+  padding:14px;border:1px solid rgba(139,184,232,.18);border-radius:15px;
+  background:#081625;color:#d8eaff
+}
+.app.chat-mode .chat-composer{
+  z-index:8;position:relative;padding:11px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  border-top:1px solid rgba(141,183,228,.13);
+  background:linear-gradient(180deg,rgba(8,18,31,.91),rgba(6,13,23,.98));
+  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+}
+.app.chat-mode .memory-consent{margin:0 5px 9px;color:#a8bbd0;font-size:.72rem}
+.app.chat-mode .memory-consent input{accent-color:#4cafff}
+.app.chat-mode .memory-consent span{color:#7188a2}
+.app.chat-mode .composer-row{
+  display:flex;align-items:flex-end;gap:8px;padding:7px;
+  border:1px solid rgba(138,181,228,.2);border-radius:25px;
+  background:linear-gradient(145deg,rgba(23,40,60,.98),rgba(13,27,44,.98));
+  box-shadow:0 10px 32px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.045);
+}
+.app.chat-mode .composer-row textarea{
+  flex:1;min-width:0;min-height:46px;max-height:25dvh;max-height:25vh;
+  padding:12px 9px;border:0;border-radius:16px;background:transparent;
+  color:#f3f8ff;font-size:16px;line-height:1.55;box-shadow:none;resize:none;
+}
+.app.chat-mode .composer-row textarea:focus{border:0;outline:0;box-shadow:none;background:transparent}
+.app.chat-mode .composer-row textarea::placeholder{color:#8ea3bb}
+.app.chat-mode .composer-tool{
+  flex:0 0 42px;width:42px;height:42px;border-radius:15px;
+  border:1px solid rgba(142,186,234,.14);background:rgba(255,255,255,.055);
+  color:#c6def7;transition:transform .15s ease,background .15s ease,border-color .15s ease;
+}
+.app.chat-mode .composer-tool svg{width:20px;height:20px}
+.app.chat-mode .composer-tool:active{transform:scale(.94);background:rgba(58,139,255,.2);border-color:rgba(105,187,255,.5)}
+.app.chat-mode .composer-tool.voice-tool.is-active{
+  background:linear-gradient(145deg,#d94f69,#a52c4d);border-color:#ff9cae;color:#fff;
+  box-shadow:0 0 0 4px rgba(231,75,110,.13),0 0 22px rgba(231,75,110,.2)
+}
+.app.chat-mode .chat-composer .chat-send{
+  position:static;inset:auto;flex:0 0 42px;width:42px;height:42px;margin:0;
+  display:grid;place-items:center;border:0;border-radius:15px;
+  background:linear-gradient(145deg,#a8e7ff,#55b7ff 55%,#398bff);
+  color:#071a2e;font-size:1.35rem;font-weight:850;
+  box-shadow:0 5px 18px rgba(49,142,255,.25);
+  transition:transform .15s ease,filter .15s ease;
+}
+.app.chat-mode .chat-composer .chat-send:active{transform:scale(.94);filter:brightness(1.08)}
+.app.chat-mode .chat-composer .chat-send:disabled{opacity:.42;box-shadow:none}
+.app.chat-mode .chat-disclaimer{display:none!important}
+.app.chat-mode .ai-message-actions{margin-top:12px}
+.app.chat-mode .ai-copy-button{
+  min-height:34px;padding:7px 12px;border-radius:999px;
+  border:1px solid rgba(142,186,234,.17);background:rgba(255,255,255,.045);
+  color:#a9c5df;font-size:.72rem
+}
+.app.chat-mode .assistant-message.is-thinking{color:#b8d9f4}
+.app.chat-mode .assistant-message.is-thinking:before{background:#5bbdff;box-shadow:0 0 0 4px rgba(91,189,255,.13)}
+.app.chat-mode .assistant-message.is-thinking:after{color:#71d7ed}
+.app.chat-mode .chat-drawer{
+  background:rgba(10,24,41,.98);border-color:rgba(139,184,232,.17);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)
+}
+.app.chat-mode .chat-drawer button{
+  min-height:48px;border-radius:14px;border-color:rgba(139,184,232,.15);
+  background:rgba(255,255,255,.045);color:#d9e9f8
+}
+.app.chat-mode .chat-drawer button:active{background:rgba(58,139,255,.16)}
+.app.chat-mode button:focus-visible,.app.chat-mode textarea:focus-visible{
+  outline:2px solid #69c8ff;outline-offset:3px
+}
+@media(max-width:699px){
+  .app.chat-mode .chat-top{height:56px;flex-basis:56px;min-height:56px;padding-inline:15px}
+  .app.chat-mode .chat-history{padding:17px 15px 22px;gap:17px}
+  .app.chat-mode .chat-history>.user-message{max-width:92%;font-size:.93rem}
+  .app.chat-mode .chat-history>.assistant-message{font-size:.98rem;line-height:1.95}
+  .app.chat-mode .chat-composer{padding:9px max(11px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(11px,env(safe-area-inset-left))}
+  .app.chat-mode .composer-row{gap:6px;padding:6px;border-radius:23px}
+  .app.chat-mode .composer-tool,.app.chat-mode .chat-composer .chat-send{width:40px;height:40px;flex-basis:40px;border-radius:14px}
+  .app.chat-mode .composer-row textarea{min-height:42px;padding:10px 5px}
+  .app.chat-mode .memory-consent{font-size:.68rem;margin-bottom:7px}
+  .app.chat-mode .welcome-card{padding:15px 7px 25px}
+}
+@media(max-height:620px) and (max-width:699px){
+  .app.chat-mode .chat-top{height:48px;flex-basis:48px;min-height:48px}
+  .app.chat-mode .chat-history{padding-top:10px;gap:11px}
+  .app.chat-mode .welcome-card{padding:5px 7px 12px}
+  .app.chat-mode .welcome-orb{width:62px;min-height:62px;border-radius:21px}
+  .app.chat-mode .welcome-card h1{margin:10px 0 12px}
+  .app.chat-mode .chat-composer{padding-top:6px}
+  .app.chat-mode .memory-consent{margin-bottom:5px}
+}
+@media(min-width:700px){
+  .app.chat-mode .chat-top{padding-inline:clamp(24px,5vw,72px)}
+  .app.chat-mode .chat-history{padding-inline:clamp(40px,12vw,180px)}
+  .app.chat-mode .chat-composer{padding-inline:clamp(32px,12vw,180px)}
+  .app.chat-mode .composer-row{max-width:920px;margin-inline:auto}
+  .app.chat-mode .memory-consent{max-width:920px;margin-inline:auto}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:950px){
+  .app.chat-mode .chat-top{height:42px;flex-basis:42px;min-height:42px}
+  .app.chat-mode .chat-history{padding-block:8px 12px}
+  .app.chat-mode .chat-composer{padding-block:5px max(6px,env(safe-area-inset-bottom))}
+  .app.chat-mode .memory-consent{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .app.chat-mode .welcome-prompts button,.app.chat-mode .composer-tool,.app.chat-mode .chat-send{transition:none}
+}
+
 </style>
 </head>
 <body>
