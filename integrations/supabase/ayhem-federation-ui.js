@@ -81,6 +81,7 @@ enableButton?.addEventListener("click", async () => {
   show("جارٍ تفعيل المزامنة وإرسال الأحداث المعلّقة...");
   try {
     const result = await enableAyhemFederationSync();
+    lastForegroundSyncAt = Date.now();
     show("تم تفعيل المزامنة. أُرسل " + (result.pushed?.delivered || 0) +
       " حدث، واستُورد " + result.imported + " سجل، وتُرك " + result.duplicates +
       " سجل مطابقاً دون تكرار.");
