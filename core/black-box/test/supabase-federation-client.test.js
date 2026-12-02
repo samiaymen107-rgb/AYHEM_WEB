@@ -39,6 +39,7 @@ test("push sends LINK envelope to Supabase Edge Function and acknowledges idempo
       request = { url, init };
       const body = JSON.parse(init.body);
       assert.equal(body.action, "push");
+      assert.equal(body.federation_consent, true);
       assert.equal(body.events[0].type, "org.ayhem.memory.record.appended.v1");
       assert.equal(body.events[0].data.integrity.algorithm, "sha-256");
       return { ok: true, json: async () => ({
@@ -86,6 +87,7 @@ test("pull returns remote events without silently importing them", async () => {
   const client=createSupabaseFederationClient(base({
     fetchImpl: async (_url, init) => {
       assert.equal(JSON.parse(init.body).action,"pull");
+      assert.equal(JSON.parse(init.body).federation_consent,true);
       return { ok:true, json:async()=>({protocolVersion:"1",events:[remoteEvent],nextCursor:"opaque-cursor",hasMore:false}) };
     },
   }));
