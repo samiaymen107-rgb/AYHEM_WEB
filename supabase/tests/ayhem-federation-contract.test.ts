@@ -39,3 +39,13 @@ Deno.test("Android Capacitor package and secure local origin match the AYHEM rel
   assertEquals(config.server.androidScheme, "https");
 });
 
+
+Deno.test("native AYHEM assistant uses private memory automatically without a memory toggle", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../../native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt", import.meta.url),
+  );
+  assertEquals(source.includes("val allowMemorySharing = true"), true);
+  assertEquals(source.includes("onMemorySharingChange"), false);
+  assertEquals(source.includes("Checkbox(checked = allowMemorySharing"), false);
+  assertEquals(source.includes("معطّل افتراضياً"), false);
+});
