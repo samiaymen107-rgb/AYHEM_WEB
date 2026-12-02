@@ -338,6 +338,17 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
   .app.chat-mode .welcome-prompts button,.app.chat-mode .composer-tool,.app.chat-mode .chat-send{transition:none}
 }
 
+/* Keep technical memory diagnostics and OCR configuration out of the way until requested. */
+.advanced-tools{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#08182a88}
+.advanced-tools summary{cursor:pointer;color:var(--muted);font-size:.82rem;font-weight:700;list-style:none}
+.advanced-tools summary::-webkit-details-marker{display:none}
+.advanced-tools summary::after{content:"＋";float:inline-end;color:var(--muted)}
+.advanced-tools[open] summary::after{content:"−"}
+.advanced-tools .actions{margin-top:12px}
+.memory-search{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}
+.memory-search label{grid-column:1/-1}
+.memory-search input{min-width:0}
+.ocr-settings{background:transparent}
 </style>
 </head>
 <body>
@@ -386,19 +397,30 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
       <h2 id="memoryTitle">الذاكرة السحابية / Cloud Memory</h2>
       <p id="memoryStatus" class="ai-status" role="status" aria-live="polite">سجّل الدخول لعرض الذاكرة أو إضافة سجل اختبار مستقل والتحقق من حفظه واسترجاعه. لا يُحذف أو يُعدّل أي سجل سابق.</p>
 
-      <div class="actions">
-        <button class="secondary" id="memoryLoadBtn" type="button" disabled>عرض الذاكرة السحابية</button>
-        <button class="primary" id="memoryRoundTripBtn" type="button" disabled>اختبار الحفظ والاسترجاع (إضافة سجل تجريبي)</button>
-        <button class="secondary" id="memoryIsolationBtn" type="button" disabled>فحص الجلسة وعزل الذاكرة (قراءة فقط)</button>
+      <details class="advanced-tools">
+        <summary>أدوات الفحص المتقدمة</summary>
+        <div class="actions">
+          <button class="secondary" id="memoryLoadBtn" type="button" disabled>عرض الذاكرة السحابية</button>
+          <button class="primary" id="memoryRoundTripBtn" type="button" disabled>اختبار الحفظ والاسترجاع (سجل تجريبي)</button>
+          <button class="secondary" id="memoryIsolationBtn" type="button" disabled>فحص الجلسة والعزل (قراءة فقط)</button>
+        </div>
+      </details>
+      <div class="actions memory-search">
+        <label for="memorySearchInput">البحث في ذاكرتك وملفاتك</label>
+        <input id="memorySearchInput" type="search" maxlength="200" placeholder="اكتب كلمة أو موضوعاً للبحث..." />
+        <button class="secondary" id="memorySearchBtn" type="button" disabled>بحث</button>
       </div>
-      <div class="actions"><label for="memorySearchInput">البحث في بنك معلوماتك</label><input id="memorySearchInput" type="search" maxlength="200" placeholder="ابحث في النصوص والوثائق المحفوظة..." /><button class="secondary" id="memorySearchBtn" type="button" disabled>بحث في البنك</button></div>
       <pre id="memoryOutput" class="ai-output" aria-live="polite"></pre>
       <section class="file-library" aria-labelledby="ayhemFilesTitle">
         <h3 id="ayhemFilesTitle">مكتبتي الخاصة — الصور والوثائق</h3>
         <p>ارفع صورك وملفات PDF وWord والنصوص إلى مساحة خاصة بحسابك. عند استخراج النص، تُحفظ نسخة قابلة للبحث في بنك معلومات حسابك فقط، مع الاحتفاظ بالملف الأصلي. لا يستطيع المستخدمون الآخرون فتحها.</p>
-      <label for="ayhemOcrLanguages">لغات OCR (رموز Tesseract مفصولة بعلامة +)</label>
-      <input id="ayhemOcrLanguages" type="text" value="ara+fra+eng" maxlength="120" autocomplete="off" spellcheck="false" />
-      <small>أدخل رموز أي لغات متاحة في نماذج Tesseract، مثل ara+fra+eng أو deu+spa+ita. <a href="https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html" target="_blank" rel="noopener noreferrer">قائمة اللغات الرسمية</a>. لا يكتشف المحرك اللغة تلقائياً؛ اخترها هنا.</small>
+        <details class="advanced-tools ocr-settings">
+          <summary>إعدادات اللغات واستخراج النص</summary>
+        <label for="ayhemOcrLanguages">لغات OCR (رموز Tesseract مفصولة بعلامة +)</label>
+        <input id="ayhemOcrLanguages" type="text" value="ara+fra+eng" maxlength="120" autocomplete="off" spellcheck="false" />
+        <small>أدخل رموز أي لغات متاحة في نماذج Tesseract، مثل ara+fra+eng أو deu+spa+ita. <a href="https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html" target="_blank" rel="noopener noreferrer">قائمة اللغات الرسمية</a>. لا يكتشف المحرك اللغة تلقائياً؛ اخترها هنا.</small>
+  
+        </details>
         <label for="ayhemFileInput">اختيار الصور والوثائق (حتى 10 ميغابايت لكل ملف)</label>
         <input id="ayhemFileInput" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv" />
         <div class="actions">
