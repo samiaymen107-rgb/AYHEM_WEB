@@ -106,7 +106,12 @@ async function groqReply(apiKey: string, input: string, signal: AbortSignal, mod
       throw new Error("رفض Groq مفتاح الخدمة أو صلاحياته. راجع السر GROQ_API_KEY.");
     }
     if (response.status === 429) {
-      throw new Error("تم بلوغ حد الاستخدام المجاني لدى Groq. انتظر تجدد الحصة؛ لم يتم التحويل تلقائياً إلى OpenAI لتجنب أي تكلفة.");
+      const retryHeader = response.headers.get("retry-after") || response.headers.get("x-ratelimit-reset-requests") || "";
+      const retryMatch = retryHeader.match(/^(\d+(?:\.\d+)?)\s*s?$/i);
+      const retryAfterSeconds = Math.min(3600, Math.max(1, retryMatch ? Math.ceil(Number(retryMatch[1])) : 60));
+      const rateLimitError = new Error("بلغ Groq حد الاستخدام الحالي. لم يتم استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
+      Object.assign(rateLimitError, { status: 429, retryAfterSeconds });
+      throw rateLimitError;
     }
     throw new Error("خدمة Groq غير متاحة مؤقتاً. لم يتم استدعاء مزوّد مدفوع كبديل.");
   }
@@ -217,7 +222,9 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     ? body.local_learning_context.slice(0, 4000) : "";
   if (!message || message.length > 6000) return respond({ error: "اكتب رسالة غير فارغة ولا تتجاوز 6000 حرف." }, 400);
 
-  // The quota is consumed for every valid request, including deterministic core replies.
+  // Deterministic local replies do not use an external model or provider credits.
+  // Keep them available even when the remote-model quota is exhausted.
+
   // The RPC receives the caller JWT and a publishable/anon key only; never use a service-role key.
   const quota = await consumeRateLimit(authorization, dependencies);
   if (!quota) {
@@ -269,6 +276,12 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     if (controller.signal.aborted) {
       audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "timeout" });
       return respond({ error: "انتهت مهلة الاتصال بعد 25 ثانية. أعد المحاولة.", provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 504);
+    }
+    const retryAfterSeconds = Number((error as { retryAfterSeconds?: number })?.retryAfterSeconds);
+    if ((error as { status?: number })?.status === 429 && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+      const retry = Math.min(3600, Math.max(1, Math.ceil(retryAfterSeconds)));
+      audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "provider_rate_limited", retry_after_seconds: retry });
+      return respond({ error: "بلغ Groq حد الاستخدام الحالي. لم يتم استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.", retry_after_seconds: retry, provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 429, { "Retry-After": String(retry) });
     }
     audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "upstream_error" });
     const message = error instanceof Error ? error.message : String(error || "تعذّر إكمال طلب الذكاء الاصطناعي.");
