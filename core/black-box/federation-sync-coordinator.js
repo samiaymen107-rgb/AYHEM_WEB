@@ -128,8 +128,13 @@ export function createFederationSyncCoordinator({
       return Object.freeze({ queued: true, alreadyPresent: false, sync: "waiting_for_consent" });
     }
     try {
-      const result = await federationClient.pushPending();
-      return Object.freeze({ queued: true, alreadyPresent: false, sync: "sent", result });
+      const result = await syncNow();
+      return Object.freeze({
+        queued: true,
+        alreadyPresent: false,
+        sync: result.pushed.pending > 0 ? "pending_retry" : "sent",
+        result,
+      });
     } catch {
       // The durable outbox retains the event; the cloud-memory write has already succeeded.
       return Object.freeze({ queued: true, alreadyPresent: false, sync: "pending_retry" });
