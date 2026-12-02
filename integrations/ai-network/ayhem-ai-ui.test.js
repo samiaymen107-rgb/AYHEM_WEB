@@ -300,6 +300,43 @@ test("preserves durable memory even when the remote AI provider fails", async ()
   assert.equal(documentRef.elements.aiConnectionStatus.textContent, "تعذّر إكمال الطلب. راجع الرسالة أعلاه قبل إعادة المحاولة.");
 });
 
+test("blocks repeated sends during a provider retry-after window", async () => {
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+  let releaseCooldown;
+  globalThis.setTimeout = callback => { releaseCooldown = callback; return 123; };
+  globalThis.clearTimeout = () => {};
+  try {
+    const documentRef = fakeDocument();
+    let askCount = 0;
+    await mountAyhemAIUI({
+      documentRef,
+      clientFactory: () => ({
+        health: async () => ({ ready: true }),
+        ask: async () => {
+          askCount++;
+          const error = new Error("Groq rate limited");
+          error.retryAfterSeconds = 30;
+          throw error;
+        },
+      }),
+    });
+    documentRef.elements.aiPrompt.value = "حلل هذه البيانات";
+    await documentRef.elements.aiSendBtn.handlers.click();
+    assert.equal(askCount, 1);
+    assert.equal(documentRef.elements.aiSendBtn.disabled, true, "send button must remain disabled during provider cooldown");
+    documentRef.elements.aiPrompt.value = "أعد المحاولة";
+    await documentRef.elements.aiSendBtn.handlers.click();
+    assert.equal(askCount, 1, "repeated sends must not consume another request during cooldown");
+    assert.match(documentRef.elements.aiOutput.textContent, /انتظر 30 ثانية/);
+    releaseCooldown();
+    assert.equal(documentRef.elements.aiSendBtn.disabled, false, "send button must re-enable after cooldown");
+  } finally {
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
+  }
+});
+
 test("preserves greeting-only model replies instead of converting them to the composer placeholder", () => {
   const greeting = "مرحباً! كيف يمكنني مساعدتك اليوم؟";
   assert.equal(cleanAyhemReply(greeting), greeting);
