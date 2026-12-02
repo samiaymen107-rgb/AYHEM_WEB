@@ -85,3 +85,44 @@ body{background:radial-gradient(ellipse at 50% -20%,#27313d 0,#151a21 42%,#10131
  .chat-composer textarea{border-radius:22px;min-height:54px}
 }
 @media(prefers-reduced-motion:reduce){.chat-send,.chat-menu,.chat-drawer button,.panel button{transition:none!important}}
+
+
+/* AYHEM minimal, premium chat experience */
+.app.chat-mode{background:#101318;color:#f2f4f7}
+.chat-top{height:58px;flex-basis:58px;padding-inline:clamp(16px,4vw,34px);background:rgba(16,19,24,.96)}
+.chat-top>div{gap:1px}
+.chat-top strong{font-size:1.02rem;font-weight:700}
+.chat-top small{font-size:.68rem;letter-spacing:.01em}
+.chat-mark{width:34px;height:34px;border-radius:12px;background:linear-gradient(145deg,#dce7f2,#9fb2c8);color:#182330;font-size:.92rem}
+.chat-history{gap:18px;padding:28px clamp(16px,5vw,64px) 28px}
+.welcome-card{width:100%;max-width:560px;margin:auto;padding:20px 12px 34px;color:#aeb8c5}
+.welcome-orb{width:78px;min-height:78px;padding:8px;border-radius:25px;background:linear-gradient(145deg,#273747,#18222e);border:1px solid #8ba7c344;box-shadow:0 12px 36px #0004,inset 0 1px #ffffff14}
+.welcome-orb:before{inset:5px;border-radius:19px;border-color:#d9b66f25}
+.welcome-ar{font-size:1.5rem;color:#e6d5ad}
+.welcome-en{font-size:.48rem;letter-spacing:.24em;color:#a9c5d5}
+.welcome-signal{width:25px;margin-top:3px}
+.welcome-card h1{margin:18px 0 20px;color:#f0f2f5;font-size:clamp(1.35rem,5vw,1.75rem);font-weight:650;letter-spacing:-.035em}
+.welcome-prompts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.welcome-prompts button{min-height:40px;padding:8px 14px;border:1px solid #ffffff19;border-radius:999px;background:#ffffff07;color:#cbd3dd;font-size:.8rem;transition:background .15s,border-color .15s}
+.welcome-prompts button:active,.welcome-prompts button:hover{background:#ffffff12;border-color:#b8c9dc55}
+.chat-composer{padding:12px clamp(12px,4vw,34px) max(12px,env(safe-area-inset-bottom));background:#101318;border-top:1px solid #ffffff0d}
+.chat-composer textarea{min-height:56px;max-height:24dvh;padding:15px 58px 15px 18px;border:1px solid #ffffff20;border-radius:22px;background:#20262e;color:#f4f6f8;font-size:16px;box-shadow:0 8px 28px #0003}
+.chat-composer textarea:focus{border-color:#9eb5cd88;background:#242c36;box-shadow:0 0 0 3px #9eb5cd12}
+.chat-send{right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(39px + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;background:#e7edf4;color:#18222e;box-shadow:none}
+.memory-consent{display:flex;align-items:center;gap:7px;margin:0 4px 8px;color:#9da9b7;font-size:.72rem;line-height:1.4}
+.memory-consent input{width:16px;height:16px;flex:0 0 16px;accent-color:#b7c9dc}
+.memory-consent span{color:#788695;font-size:.66rem}
+.chat-disclaimer{display:none!important}
+.ai-message-actions{margin-top:9px}
+.ai-copy-button{border-color:#ffffff12;border-radius:999px;padding:6px 11px;font-size:.7rem}
+@media(max-width:699px){
+ .app.chat-mode .chat-top{height:54px;flex-basis:54px;min-height:54px;padding-inline:14px}
+ .app.chat-mode .chat-history{padding:18px 14px 20px;gap:14px}
+ .app.chat-mode .chat-composer{padding:9px 12px max(10px,env(safe-area-inset-bottom))}
+ .app.chat-mode .chat-composer textarea{min-height:54px;border-radius:22px}
+ .app.chat-mode .chat-send{right:20px;bottom:calc(38px + env(safe-area-inset-bottom,0px))}
+ .welcome-card{padding:12px 8px 26px}
+ .welcome-card h1{margin:14px 0 17px}
+ .welcome-prompts{gap:7px}
+ .welcome-prompts button{min-height:38px;padding:7px 12px;font-size:.76rem}
+}
