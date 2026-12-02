@@ -106,13 +106,13 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
     globalThis.fetch = async (input) => {
       if (isRateLimitRequest(input)) return allowedQuotaResponse();
       calls++;
-      return Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429 });
+      return Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429, headers: { "Retry-After": "7" } });
     };
     const response = await aiHandler(request("https://local.test/ai", "POST", { message: "quota test" }));
     equal(response.status, 429, "Groq 429 remains a retryable rate-limit response");
     const body = await response.json();
     assert(String(body.error).includes("لم يتم التحويل تلقائياً إلى OpenAI"), "Groq 429 must explain no paid fallback");
-    assert(Number(body.retry_after_seconds) >= 1, "Groq 429 must expose a bounded retry delay");
+    equal(body.retry_after_seconds, 7, "Groq 429 must preserve provider retry-after");
     equal(response.headers.get("Retry-After"), String(body.retry_after_seconds), "Groq retry header and body must match");
     equal(calls, 1, "429 must not call OpenAI fallback");
   });
