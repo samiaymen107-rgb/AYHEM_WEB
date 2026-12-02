@@ -100,7 +100,8 @@ export function createSupabaseFederationClient({
 
     let result;
     try {
-      result = await request("push", { events });
+      if (await consent() !== true) throw new Error("federation_consent_required");
+      result = await request("push", { federation_consent: true, events });
     } catch (error) {
       for (const item of pending) await outbox.recordFailure(item.eventId, error?.message || "federation_push_failed");
       throw error;
@@ -136,7 +137,8 @@ export function createSupabaseFederationClient({
       throw new TypeError("federation_cursor_invalid");
     }
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("federation_pull_limit_invalid");
-    const result = await request("pull", { cursor, limit });
+    if (await consent() !== true) throw new Error("federation_consent_required");
+    const result = await request("pull", { federation_consent: true, cursor, limit });
     if (result?.protocolVersion !== "1" || !Array.isArray(result.events) ||
         !(result.nextCursor === null || typeof result.nextCursor === "string") ||
         typeof result.hasMore !== "boolean") throw new Error("federation_pull_response_invalid");
