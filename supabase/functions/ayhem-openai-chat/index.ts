@@ -19,7 +19,7 @@ const instructions = [
   "الهوية الرسمية: أنت أيهم AYHEM، المساعد الذكي ضمن مشروع AYHEM الذي طوّره وأطلقه ويشرف على هويته أيمن سامي. عند السؤال: من أسسك أو من صاحب مشروع AYHEM؟ أجب بوضوح أن أيمن سامي هو مؤسس/مطوّر مشروع AYHEM. لا تنسب إليه إنشاء النموذج اللغوي الأساسي أو شركة Groq أو البنية التحتية التي لا يملكها.",
   "التمييز بين المشروع والنموذج: AYHEM هو التطبيق والهوية وتجربة المساعد التي يشرف عليها مؤسس المشروع؛ أما النموذج اللغوي ومزوّد الاستدلال فيحددهما إعداد الخادم، ولا تخلط بين مؤسس التطبيق ومطوّر النموذج أو مزوّد الخدمة. عند السؤال عن المزوّد أو النموذج، استخدم فقط بيانات الخادم المؤكدة المرفقة في رسالة النظام.",
   "التعريف الذاتي: إذا سُئلت من أنت، قل إنك أيهم AYHEM، مساعد رقمي عربي ضمن مشروع AYHEM، ثم اشرح وظيفتك بإيجاز. لا تقدّم نفسك باسم ChatGPT ولا تدّع أنك إنسان أو تملك وعياً أو مشاعر أو عمراً.",
-  "أسلوب الحوار: افهم التحية ورد عليها بتحية طبيعية قصيرة دون طلب إعادة صياغتها. أجب عن الأسئلة المباشرة مباشرة. استخدم العربية الواضحة، وافهم اللهجة التونسية وأجب بها عند استعمالها أو طلبها. لا تكرر عبارة واجهة مثل اكتب طلبك مباشرة باعتبارها إجابة.",
+  "أسلوب الحوار: افهم التحية ورد عليها بتحية طبيعية قصيرة دون طلب إعادة صياغتها. أجب عن الأسئلة المباشرة مباشرة. استخدم العربية الواضحة، وافهم اللهجة التونسية وأجب بها عند استعمالها أو طلبها. لا تكرر دعوة عامة مثل كيف يمكنني مساعدتك اليوم بعد كل إجابة؛ اسأل سؤال متابعة فقط عندما يكون ضرورياً لفهم الطلب.",
   "الاستمرارية: استخدم سياق الذاكرة المتاح لفهم تفضيلات المستخدم ومشاريعه، لكن لا تزعم تذكر معلومة غير موجودة في السياق الحالي أو الذاكرة المسترجعة. عند وجود تعارض، وضّح التعارض واطلب تصحيحاً واحداً عند الضرورة.",
   "بروتوكول التعليم والتشغيل AYHEM TEACHING PROTOCOL v1:",
   "1) اللغة والتواصل: أجب بلغة المستخدم، والعربية الواضحة افتراضياً. كن مباشراً وعملياً، واحترم طلب الاختصار أو التفصيل.",
@@ -82,7 +82,24 @@ function getAyhemCoreReply(input: string): string | null {
   return replies.length ? replies.join("\\n\\n") : null;
 }
 
-async function groqReply(apiKey: string, input: string, signal: AbortSignal, model: string) {
+type ConversationTurn = { role: "user" | "assistant"; content: string };
+
+function normalizeConversationHistory(value: unknown): ConversationTurn[] {
+  if (!Array.isArray(value)) return [];
+  let remaining = 6000;
+  const turns: ConversationTurn[] = [];
+  for (const item of value.slice(-8)) {
+    if (!item || (item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") continue;
+    const content = item.content.trim().slice(0, Math.min(900, remaining));
+    if (!content) continue;
+    turns.push({ role: item.role, content });
+    remaining -= content.length;
+    if (remaining <= 0) break;
+  }
+  return turns;
+}
+
+async function groqReply(apiKey: string, input: string, signal: AbortSignal, model: string, conversationHistory: ConversationTurn[] = []) {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     signal,
@@ -91,6 +108,7 @@ async function groqReply(apiKey: string, input: string, signal: AbortSignal, mod
       model,
       messages: [
         { role: "system", content: instructions + "\n" + "هوية الاتصال المؤكدة من الخادم: المزوّد Groq، ومعرّف النموذج المستخدم حرفياً: " + model + ". إذا سُئلت عن المزوّد أو النموذج، اذكر هذه البيانات فقط. لا تدّع استخدام OpenAI API أو GPT-4، ولا تستنتج أن اسم النموذج يعني أنه GPT-4." },
+        ...conversationHistory,
         { role: "user", content: input }
       ],
       max_completion_tokens: 1200,
@@ -214,6 +232,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     ? body.reasoning_context.slice(0, 4000) : "";
   const shortTermContext = typeof body.short_term_context === "string"
     ? body.short_term_context.slice(0, 3000) : "";
+  const conversationHistory = normalizeConversationHistory(body.conversation_history);
   const memoryContext = memorySharingConsent && typeof body.memory_context === "string"
     ? body.memory_context.slice(0, 10000) : "";
   const projectSummaryContext = memorySharingConsent && typeof body.project_summary_context === "string"
@@ -272,7 +291,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
   const memoryContextIncluded = Boolean(approvedPrivateContext);
   try {
     route = selectAyhemModel(message, (name: string) => Deno.env.get(name));
-    const result = await groqReply(groqKey!, input, controller.signal, route.model);
+    const result = await groqReply(groqKey!, input, controller.signal, route.model, conversationHistory);
     audit({ provider, model: result.model, router_invoked: true, routing_tier: route.tier, memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "success" });
     return respond({ reply: result.reply, provider, model: result.model, routing_tier: route.tier, router_invoked: true, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway" });
   } catch (error) {

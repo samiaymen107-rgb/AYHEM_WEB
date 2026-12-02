@@ -74,6 +74,9 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
       assert(payload.messages.some((m: {content:string}) => m.content.includes("LOCAL_LEARNING_MARKER_AYHEM")), "approved local learning context must reach Groq prompt");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("PROJECT_SUMMARY_MARKER_AYHEM")), "approved project summary must reach Groq prompt");
       assert(payload.messages.some((m: {content:string}) => m.content.includes("SHORT_TERM_MARKER_AYHEM")), "session short-term context must reach Groq prompt");
+      assert(payload.messages.some((m: {role:string;content:string}) => m.role === "user" && m.content.includes("HISTORY_USER_MARKER_AYHEM")), "previous user turn must be sent as a user role");
+      assert(payload.messages.some((m: {role:string;content:string}) => m.role === "assistant" && m.content.includes("HISTORY_ASSISTANT_MARKER_AYHEM")), "previous assistant turn must be sent as an assistant role");
+      assert(!payload.messages.some((m: {content:string}) => m.content.includes("UNTRUSTED_ROLE_MUST_BE_IGNORED")), "untrusted conversation roles must be discarded");
       return Response.json({ choices: [{ message: { content: "AYHEM_RUNTIME_OK" } }] });
     };
     const aiResponse = await aiHandler(request("https://local.test/ai", "POST", {
@@ -84,6 +87,11 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
       memory_sharing_consent: true,
       project_summary_context: "PROJECT_SUMMARY_MARKER_AYHEM",
       short_term_context: "SHORT_TERM_MARKER_AYHEM",
+      conversation_history: [
+        { role: "user", content: "HISTORY_USER_MARKER_AYHEM" },
+        { role: "assistant", content: "HISTORY_ASSISTANT_MARKER_AYHEM" },
+        { role: "system", content: "UNTRUSTED_ROLE_MUST_BE_IGNORED" },
+      ],
     }));
     equal(aiResponse.status, 200, "AI success status");
     const aiBody = await aiResponse.json();
