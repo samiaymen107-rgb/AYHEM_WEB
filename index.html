@@ -391,6 +391,69 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 .app.chat-mode .memory-consent { display: none !important; }
 .app.chat-mode #aiAttachmentStatus:empty { display: none !important; }
 
+
+/* AYHEM premium bilingual launch button — final mobile override */
+.app.chat-mode .welcome-card{
+  width:100%;max-width:620px;margin:auto auto 18px;
+  padding:clamp(16px,3.5vh,30px) 10px 22px;
+}
+.app.chat-mode .welcome-orb{
+  appearance:none;-webkit-appearance:none;position:relative;isolation:isolate;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:clamp(176px,48vw,218px);height:clamp(176px,48vw,218px);min-height:0;
+  aspect-ratio:1;padding:20px;gap:8px;margin:0 auto;
+  border:1px solid rgba(143,215,255,.78);border-radius:36px;
+  color:#f4f9ff;cursor:pointer;overflow:hidden;
+  background:
+    radial-gradient(circle at 28% 17%,rgba(255,255,255,.25),transparent 28%),
+    radial-gradient(circle at 50% 0,rgba(57,139,255,.38),transparent 62%),
+    linear-gradient(145deg,#1b4c7d 0%,#123457 52%,#081b31 100%);
+  box-shadow:0 0 0 7px rgba(57,139,255,.11),0 0 0 15px rgba(86,213,232,.055),
+    0 22px 58px rgba(0,0,0,.52),0 0 42px rgba(57,139,255,.24),
+    inset 0 1px 0 rgba(255,255,255,.28),inset 0 -10px 24px rgba(0,0,0,.18);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.app.chat-mode .welcome-orb:before,.app.chat-mode .welcome-orb:after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+}
+.app.chat-mode .welcome-orb:before{
+  inset:10px;border:1px solid rgba(170,225,255,.38);border-radius:27px;
+}
+.app.chat-mode .welcome-orb:after{
+  width:230px;height:230px;right:-145px;top:-145px;border:1px solid rgba(86,213,232,.38);
+  border-radius:50%;box-shadow:0 0 0 14px rgba(86,213,232,.06),0 0 0 29px rgba(86,213,232,.035);
+}
+.app.chat-mode .welcome-orb:active{transform:scale(.97);filter:brightness(1.12)}
+.app.chat-mode .welcome-orb:focus-visible{outline:3px solid #8fe9ff;outline-offset:7px}
+.app.chat-mode .welcome-ar{
+  font-size:clamp(2.9rem,12vw,3.8rem);font-weight:950;line-height:1.12;
+  color:#f5f9ff;text-shadow:0 0 25px rgba(117,204,255,.5);
+}
+.app.chat-mode .welcome-en{
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:clamp(1.02rem,4.5vw,1.25rem);font-weight:900;
+  letter-spacing:.38em;padding-left:.38em;color:#83eaf5;
+  text-shadow:0 0 17px rgba(86,213,232,.42);line-height:1.5;
+}
+.app.chat-mode .welcome-signal{
+  width:66px;height:3px;margin-top:9px;border-radius:9px;
+  background:linear-gradient(90deg,transparent,#70c8ff,#70f0ee,transparent);
+  box-shadow:0 0 18px rgba(86,213,232,.78);
+}
+@media(max-height:650px){
+  .app.chat-mode .welcome-card{padding:8px 7px 14px}
+  .app.chat-mode .welcome-orb{width:clamp(132px,34vw,158px);height:clamp(132px,34vw,158px);padding:14px;border-radius:28px}
+  .app.chat-mode .welcome-ar{font-size:2.55rem}
+  .app.chat-mode .welcome-en{font-size:.92rem}
+}
+@media(max-height:480px){
+  .app.chat-mode .welcome-card{padding:3px 7px 7px}
+  .app.chat-mode .welcome-orb{width:108px;height:108px;padding:9px;border-radius:23px;gap:4px}
+  .app.chat-mode .welcome-ar{font-size:2rem}
+  .app.chat-mode .welcome-en{font-size:.76rem}
+  .app.chat-mode .welcome-signal{margin-top:3px}
+}
+
 </style>
 </head>
 <body>
@@ -414,7 +477,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
   <div class="chat-top"><div><strong>أيهم</strong><small id="aiConnectionStatus" role="status" aria-live="polite">جارٍ تهيئة الاتصال...</small></div><span class="chat-mark" aria-hidden="true">A</span><button class="chat-menu" id="chatMenuBtn" type="button" aria-label="فتح الحساب" title="الحساب">♙</button></div>
   <div id="aiConversation" class="chat-history" aria-live="polite">
     <div class="welcome-card" id="ayhemWelcome">
-      <div class="welcome-orb"><span class="welcome-ar">أيهم</span><span class="welcome-en">AYHEM</span><span class="welcome-signal"></span></div>
+      <button type="button" class="welcome-orb" id="ayhemBrandButton" aria-label="ابدأ محادثة مع أيهم / Start chatting with AYHEM"><span class="welcome-ar">أيهم</span><span class="welcome-en">AYHEM</span><span class="welcome-signal"></span></button>
       <h1>كيف أقدر أساعدك؟</h1>
       <div class="welcome-prompts" aria-label="اقتراحات للبدء">
         <button type="button" data-prompt="اشرح لي هذا الموضوع ببساطة">اشرح لي موضوعًا</button>
@@ -532,6 +595,8 @@ const screens=[...document.querySelectorAll(".screen")];
 function navigate(name){if(name==="home"||name==="memory")name="ai";document.querySelector(".app")?.classList.toggle("chat-mode",name==="ai");screens.forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&b.closest(".bottom-nav")){if(b.dataset.go===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)navigate(b.dataset.go)});
 const chatMenu=document.getElementById("chatMenuBtn");
+const ayhemBrandButton=document.getElementById("ayhemBrandButton");
+ayhemBrandButton?.addEventListener("click",()=>{const prompt=document.getElementById("aiPrompt");prompt?.focus();});
 chatMenu?.addEventListener("click",()=>navigate("account"));
 
 document.getElementById("dashboardBtn").addEventListener("click",()=>location.href="AYHEM_DASHBOARD.html");
@@ -551,78 +616,3 @@ navigate("ai");
 <script type="module" src="./integrations/supabase/ayhem-file-library.js?v=20261126-scanned-pdf1"></script>
 <script type="module" src="./integrations/ai-network/ayhem-ai-ui.js?v=20261202-sentence-stream1"></script>
 </body></html>
-
-/* AYHEM bilingual premium brand button */
-.app.chat-mode .welcome-card{
-  width:100%;
-  max-width:620px;
-  margin:auto auto 18px;
-  padding:clamp(18px,4vh,34px) 10px 24px;
-}
-.app.chat-mode .welcome-orb{
-  width:clamp(176px,48vw,218px);
-  min-height:clamp(176px,48vw,218px);
-  aspect-ratio:1;
-  padding:20px;
-  gap:8px;
-  border-radius:34px;
-  border:1px solid rgba(119,211,255,.62);
-  background:
-    radial-gradient(circle at 28% 18%,rgba(255,255,255,.2),transparent 30%),
-    radial-gradient(circle at 50% 0,rgba(64,171,255,.3),transparent 62%),
-    linear-gradient(145deg,#173e66 0%,#102b49 55%,#091a30 100%);
-  box-shadow:
-    0 0 0 7px rgba(57,139,255,.09),
-    0 0 0 15px rgba(86,213,232,.045),
-    0 22px 56px rgba(0,0,0,.48),
-    0 0 38px rgba(57,139,255,.2),
-    inset 0 1px 0 rgba(255,255,255,.22);
-}
-.app.chat-mode .welcome-orb:before{
-  inset:10px;
-  border:1px solid rgba(151,220,255,.3);
-  border-radius:25px;
-}
-.app.chat-mode .welcome-orb:after{
-  width:230px;height:230px;right:-145px;top:-145px;
-  border-color:rgba(86,213,232,.3);
-  box-shadow:0 0 0 14px rgba(86,213,232,.05),0 0 0 29px rgba(86,213,232,.03);
-}
-.app.chat-mode .welcome-ar{
-  font-size:clamp(2.9rem,12vw,3.8rem);
-  font-weight:950;
-  line-height:1.12;
-  color:#f1f8ff;
-  text-shadow:0 0 24px rgba(117,204,255,.42);
-}
-.app.chat-mode .welcome-en{
-  font-size:clamp(1.02rem,4.5vw,1.25rem);
-  font-weight:900;
-  letter-spacing:.38em;
-  padding-left:.38em;
-  color:#83e6f4;
-  text-shadow:0 0 16px rgba(86,213,232,.35);
-}
-.app.chat-mode .welcome-signal{
-  width:64px;height:3px;margin-top:10px;
-  background:linear-gradient(90deg,transparent,#70c8ff,#70f0ee,transparent);
-  box-shadow:0 0 18px rgba(86,213,232,.72);
-}
-@media(max-height:650px){
-  .app.chat-mode .welcome-card{padding:10px 7px 16px}
-  .app.chat-mode .welcome-orb{
-    width:clamp(132px,34vw,158px);
-    min-height:clamp(132px,34vw,158px);
-    padding:14px;border-radius:27px;
-  }
-  .app.chat-mode .welcome-ar{font-size:2.55rem}
-  .app.chat-mode .welcome-en{font-size:.92rem}
-}
-@media(max-height:480px){
-  .app.chat-mode .welcome-card{padding:4px 7px 8px}
-  .app.chat-mode .welcome-orb{
-    width:112px;min-height:112px;padding:10px;border-radius:23px;
-  }
-  .app.chat-mode .welcome-ar{font-size:2.1rem}
-  .app.chat-mode .welcome-en{font-size:.78rem}
-}
