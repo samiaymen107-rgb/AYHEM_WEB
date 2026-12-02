@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>AYHEM | Free & Plus — Prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10233c;--panel2:#152d49;--line:#29435f;--txt:#f4f7fb;--muted:#a7bad0;--blue:#78bdff;--gold:#e8c77f;--green:#67d7a4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1b4165 0,#091a30 48%,var(--bg) 100%);color:var(--txt);font:15px system-ui,-apple-system,"Segoe UI",Tahoma,Arial}
+main{max-width:1000px;margin:auto;padding:26px 16px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#f0dca8,#b88d4c);color:#13243a;font-size:22px;font-weight:900}.brand h1{font-size:1.15rem;margin:0}.brand p{margin:4px 0 0;color:var(--muted);font-size:.82rem}
+.tag{border:1px solid #e8c77f66;color:var(--gold);padding:6px 10px;border-radius:999px;font-size:.75rem}.notice{margin:20px 0;padding:13px 15px;border:1px solid #e8c77f55;background:#e8c77f0c;border-radius:14px;color:#f0dfb8;line-height:1.8;font-size:.86rem}
+h2{font-size:1.2rem;margin:24px 0 12px}.intro{color:var(--muted);line-height:1.8}.plans{display:grid;grid-template-columns:1fr 1fr;gap:14px}.plan{background:linear-gradient(150deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:19px;min-width:0}.plan.plus{border-color:#e8c77f88}.plan h3{margin:0;font-size:1.12rem}.price{font-size:1.45rem;font-weight:850;margin:13px 0 5px}.muted{color:var(--muted);font-size:.82rem;line-height:1.7}.state{display:inline-block;margin-top:8px;padding:5px 9px;border-radius:99px;background:#67d7a41a;color:var(--green);font-size:.75rem}.state.planned{background:#e8c77f14;color:var(--gold)}ul{padding-inline-start:22px;line-height:1.95;margin:13px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button{border:1px solid var(--line);background:#1b3858;color:var(--txt);padding:10px 14px;border-radius:11px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button.primary{background:linear-gradient(135deg,#e8d39c,#c29a59);color:#15253a;border:0;font-weight:800}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:15px;background:#10233c}table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:right;padding:12px 13px;border-bottom:1px solid var(--line);font-size:.84rem}th{color:var(--muted);font-weight:650}.yes{color:var(--green)}.later{color:var(--gold)}.no{color:var(--muted)}.detail{margin-top:13px;padding:15px;border-radius:14px;background:#09182b;border:1px solid var(--line);line-height:1.8;min-height:70px}.footer{margin-top:24px;color:var(--muted);font-size:.78rem;line-height:1.8}
+@media(max-width:650px){main{padding:18px 12px 40px}.plans{grid-template-columns:1fr}.plan{padding:16px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand"><div class="mark">A</div><div><h1>AYHEM — Free & Plus</h1><p>خطة مجانية للجميع، وميزات متقدمة اختيارية</p></div></div><span class="tag">PRODUCT PROTOTYPE · NO BILLING</span></header>
+<div class="notice"><strong>نسخة تجريبية للتصميم فقط.</strong> لا توجد اشتراكات أو مدفوعات مفعّلة، ولا يتم جمع بيانات دفع. ميزات Plus ما زالت مقترحة ولم تُفتح للمستخدمين بعد.</div>
+<h2>اختر تجربة AYHEM</h2>
+<p class="intro">الأساسيات تبقى مجانية. الاشتراك، عند إطلاقه، سيكون اختياريًا وبموافقة واضحة، ولن تُحجب ضوابط الخصوصية أو التحكم في بياناتك خلف الدفع.</p>
+<section class="plans" aria-label="الباقات">
+<article class="plan"><h3>AYHEM Free</h3><div class="price">مجاني</div><p class="muted">للاستخدام اليومي والبدء مع AYHEM.</p><span class="state">الباقة الأساسية</span><ul><li>المحادثة الأساسية</li><li>التنظيم والمهام الأساسية</li><li>ضوابط الخصوصية والموافقة الحالية</li></ul><div class="actions"><button class="primary" data-plan="free">تفاصيل الباقة</button></div></article>
+<article class="plan plus"><h3>AYHEM Plus</h3><div class="price">السعر سيُعلن لاحقًا</div><p class="muted">ميزات إضافية قيد التصميم والاختبار.</p><span class="state planned">مخطط لها — غير متاحة بعد</span><ul><li>حدود استخدام موسعة</li><li>أدوات متقدمة للوثائق</li><li>تقارير وتحليلات متقدمة</li></ul><div class="actions"><button data-plan="plus">تفاصيل الباقة</button></div></article>
+</section>
+<h2>مقارنة المزايا</h2>
+<div class="tablewrap"><table><thead><tr><th>الميزة</th><th>Free</th><th>Plus</th></tr></thead><tbody id="features"></tbody></table></div>
+<div id="detail" class="detail" role="status" aria-live="polite">اختر «تفاصيل الباقة» لعرض حالتها. لا يوجد زر شراء في هذه المرحلة.</div>
+<footer class="footer">تنبيه: هذه الواجهة لا تتحكم في صلاحيات الخادم ولا تثبت أهلية أي حساب لباقة مدفوعة. أي إطلاق فعلي يتطلب نظام استحقاقات آمنًا من جهة الخادم، وشروط دفع معتمدة، وموافقة المستخدم، واختبارات خصوصية وأمان.</footer>
+</main>
+<script type="module">
+import { FEATURE_CATALOG, getFeatureStatus } from "./plan-model.mjs";
+const labels={available:"متاحة في التصميم الأساسي",planned:"مخطط لها — غير مفعّلة",not_included:"غير مشمولة"};
+const cls={available:"yes",planned:"later",not_included:"no"};
+const body=document.getElementById("features");
+body.innerHTML=FEATURE_CATALOG.map(f=>"<tr><td>"+f.label+"</td><td class='"+cls[getFeatureStatus("free",f.id)]+"'>"+labels[getFeatureStatus("free",f.id)]+"</td><td class='"+cls[getFeatureStatus("plus",f.id)]+"'>"+labels[getFeatureStatus("plus",f.id)]+"</td></tr>").join("");
+document.querySelectorAll("[data-plan]").forEach(button=>button.addEventListener("click",()=>{
+ const plan=button.dataset.plan;
+ document.getElementById("detail").textContent=plan==="free"
+ ? "AYHEM Free: تبقى الأساسيات مجانية. هذه الشاشة لا تغيّر إعدادات حسابك ولا حدود الاستخدام الفعلية."
+ : "AYHEM Plus: باقة قيد التخطيط فقط. لم يُحدد السعر، ولم يُفعّل الدفع أو الاستحقاق، ولا يمكن شراء الاشتراك من هذه النسخة.";
+}));
+</script>
+</body></html>
