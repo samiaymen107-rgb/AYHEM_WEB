@@ -109,7 +109,7 @@ async function groqReply(apiKey: string, input: string, signal: AbortSignal, mod
       const retryHeader = response.headers.get("retry-after") || response.headers.get("x-ratelimit-reset-requests") || "";
       const retryMatch = retryHeader.match(/^(\d+(?:\.\d+)?)\s*s?$/i);
       const retryAfterSeconds = Math.min(3600, Math.max(1, retryMatch ? Math.ceil(Number(retryMatch[1])) : 60));
-      const rateLimitError = new Error("بلغ Groq حد الاستخدام الحالي. لم يتم استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
+      const rateLimitError = new Error("بلغ Groq حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
       Object.assign(rateLimitError, { status: 429, retryAfterSeconds });
       throw rateLimitError;
     }
@@ -281,7 +281,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     if ((error as { status?: number })?.status === 429 && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
       const retry = Math.min(3600, Math.max(1, Math.ceil(retryAfterSeconds)));
       audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "provider_rate_limited", retry_after_seconds: retry });
-      return respond({ error: "بلغ Groq حد الاستخدام الحالي. لم يتم استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.", retry_after_seconds: retry, provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 429, { "Retry-After": String(retry) });
+      return respond({ error: "بلغ Groq حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.", retry_after_seconds: retry, provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 429, { "Retry-After": String(retry) });
     }
     audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "upstream_error" });
     const message = error instanceof Error ? error.message : String(error || "تعذّر إكمال طلب الذكاء الاصطناعي.");
