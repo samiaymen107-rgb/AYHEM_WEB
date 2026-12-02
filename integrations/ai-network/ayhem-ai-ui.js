@@ -134,7 +134,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         try {
           // Deny by default: do not even read cloud memories unless the user
           // explicitly opts in for this page session.
-          allowMemorySharing = true; // Persistent private memory is always available for this signed-in account.
+          allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
           if (allowMemorySharing) {
             const records = await memoryStore.list({ limit: 100 });
             memoryContext = buildRelevantMemoryContext(prompt, records);
