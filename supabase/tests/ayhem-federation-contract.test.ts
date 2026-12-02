@@ -17,5 +17,6 @@ Deno.test("federation function keeps user JWT verification enabled in deployment
   );
   assertEquals(docs.includes("JWT verification enabled"), true);
   assertEquals(docs.includes("service-role key"), true);
-  assertEquals(docs.includes("No legacy IndexedDB migration is included"), false);
+  // The no-migration guarantee is intentional and must remain documented.
+  assertEquals(docs.includes("No legacy IndexedDB migration is included"), true);
 });
