@@ -384,6 +384,13 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 
 /* Keep account deletion controls out of the normal user interface. */
 #accountDeletionSection{display:none!important}
+
+/* AYHEM clean chat: keep the brand mark and working controls, hide onboarding copy. */
+.app.chat-mode #ayhemWelcome h1,
+.app.chat-mode #ayhemWelcome .welcome-prompts,
+.app.chat-mode .memory-consent { display: none !important; }
+.app.chat-mode #aiAttachmentStatus:empty { display: none !important; }
+
 </style>
 </head>
 <body>
@@ -531,7 +538,7 @@ document.getElementById("dashboardBtn").addEventListener("click",()=>location.hr
 document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById("aiPrompt");if(input){input.value=button.dataset.prompt||"";input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));}}));
 document.getElementById("aiAttachBtn")?.addEventListener("click",()=>document.getElementById("ayhemFileInput")?.click());
 const ayhemFileStatus=document.getElementById("ayhemFileStatus"),aiAttachmentStatus=document.getElementById("aiAttachmentStatus");
-if(ayhemFileStatus&&aiAttachmentStatus)new MutationObserver(()=>{aiAttachmentStatus.textContent=ayhemFileStatus.textContent||"";}).observe(ayhemFileStatus,{childList:true,characterData:true,subtree:true});
+if(ayhemFileStatus&&aiAttachmentStatus)new MutationObserver(()=>{const message=ayhemFileStatus.textContent||"";const isEmptyLibrary=/تم\s+تحميل\s+0\s+ملف/u.test(message);aiAttachmentStatus.textContent=isEmptyLibrary?"":message;}).observe(ayhemFileStatus,{childList:true,characterData:true,subtree:true});
 document.getElementById("ayhemFileInput")?.addEventListener("change",()=>{const files=document.getElementById("ayhemFileInput")?.files;if(files?.length){const status=document.getElementById("aiAttachmentStatus");if(status)status.textContent="جارٍ رفع "+files.length+" ملف إلى مكتبتك الخاصة...";document.getElementById("ayhemFileUpload")?.click();}});
 document.getElementById("startBtn").addEventListener("click",async()=>{const b=document.getElementById("startBtn"),v=document.getElementById("view");b.disabled=true;v.textContent="جارٍ فحص وحدات AYHEM...";try{const r=await window.AYHEM_ORCHESTRATOR.start();v.textContent="حالة النظام: "+r.state+" ("+r.ready+"/"+r.total+")";}catch(e){v.textContent="تعذر الفحص: "+(e?.message||e)}finally{navigate("ai");b.disabled=false}});
 // Re-assert the intended initial screen after all navigation handlers are registered.
