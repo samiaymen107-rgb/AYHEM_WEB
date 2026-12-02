@@ -126,7 +126,7 @@ test("does not overwrite a conflicting local record or advance the cursor", asyn
     status: "documented", createdAt: "2026-12-02T05:00:00.000Z",
     source: "local", confidence: 1, supersedes: [], tags: ["federated"],
   };
-  const env = setup({ existing });
+  const env = setup({ existing: [existing] });
   await assert.rejects(env.coordinator.syncNow(), /federation_local_record_conflict/);
   assert.equal(env.store.records.get(existing.id).content, existing.content);
   assert.equal(env.values.has("AYHEM_FEDERATION_CURSOR_V1:user-1"), false);
