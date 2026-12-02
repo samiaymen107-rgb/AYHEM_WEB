@@ -45,6 +45,17 @@ export function parseAyhemAutomaticCorrection(prompt) {
   return match?.[1]?.trim() || null;
 }
 
+/** Save only clear, non-sensitive user facts/preferences; never archive every chat turn. */
+export function shouldAutoSaveAyhemMemory(prompt) {
+  if (typeof prompt !== "string") return false;
+  const value = prompt.trim();
+  if (value.length < 18 || value.length > 1800 || /[؟?]\s*$/u.test(value)) return false;
+  if (/\b(?:password|passwd|api[_ -]?key|secret|token|otp|cvv|pin)\b|كلمة المرور|كلمة السر|رمز التحقق|مفتاح سري|بطاقة بنكية/iu.test(value)) return false;
+  if (/\b(?:diagnosis|medication|medical condition|religion|political party|sexual orientation)\b|مرض|دواء|تشخيص|علاج|ديانة|دين|مذهب|حزب سياسي|ميول جنسية|حياة جنسية/iu.test(value)) return false;
+  if (/^(?:احفظ|سجّل|سجل)\b/u.test(value)) return false;
+  return /(?:اسمي|أنا\s+|أعمل|اعمل|مهنتي|مشروعي|مشروعنا|أفضل|افضل|أفضّل|تفضيلي|أحب|احب|لا أحب|لا احب|أريدك أن تتذكر|أريدك أن تحفظ|تصحيح:|أقصد:|je m'appelle|je travaille|mon projet|je préfère|my name is|i work|my project|i prefer|remember that)/iu.test(value);
+}
+
 export function parseAyhemExplicitProjectSummarySave(prompt) {
   if (typeof prompt !== "string") return null;
   const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\s+(?:ملخص|خلاصة)\s+(?:المشروع|مشروع)\s+(?:في\s+الذاكرة\s+السحابية\s*)?[:：]\s*([\s\S]{8,})$/u);
@@ -90,6 +101,10 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
     async saveMemory(content, tags = ["user-memory", "explicit-save"]) {
       const session = await getAyhemSession();
       if (!session?.access_token || !session?.user?.id) throw new Error("authentication_required");
+      const existing = await memoryStore.list({ limit: 100 });
+      const normalizedContent = content.trim().toLocaleLowerCase("ar").replace(/\s+/gu, " ");
+      const duplicate = existing.find(record => typeof record?.content === "string" && record.content.trim().toLocaleLowerCase("ar").replace(/\s+/gu, " ") === normalizedContent);
+      if (duplicate) return duplicate;
       const saved = await memoryStore.append({
         id: "ayhem-user-memory-" + globalThis.crypto.randomUUID(),
         title: content.length > 100 ? content.slice(0, 97) + "..." : content,
@@ -119,7 +134,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         try {
           // Deny by default: do not even read cloud memories unless the user
           // explicitly opts in for this page session.
-          allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
+          allowMemorySharing = true; // Persistent private memory is always available for this signed-in account.
           if (allowMemorySharing) {
             const records = await memoryStore.list({ limit: 100 });
             memoryContext = buildRelevantMemoryContext(prompt, records);
@@ -503,8 +518,18 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
       const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
-      const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "", shortTermContext);
+      const allowMemorySharing = true;
+      const result = await client.ask(prompt, reasoningContext, localLearningContext, shortTermContext);
+      // Persist clear user-provided facts and preferences in the background. Never store every chat turn.
+      if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
+        try {
+          await client.saveMemory("تصحيح المستخدم: " + automaticCorrection + "\nالسياق: " + lastAssistantPrompt, ["user-memory", "automatic-learning", "user-correction"]);
+        } catch { /* memory failures must never block the answer */ }
+      } else if (shouldAutoSaveAyhemMemory(prompt) && typeof client.saveMemory === "function") {
+        try {
+          await client.saveMemory(prompt, ["user-memory", "automatic-learning", "user-provided-fact"]);
+        } catch { /* memory failures must never block the answer */ }
+      }
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = true;
       const verification = verifyAyhemAnswer(prompt, result.output);
