@@ -244,7 +244,7 @@ private fun MainShell(context: Context) {
     var session by remember { mutableStateOf(SecureTokenStore.read(context)) }
     val token = session?.accessToken
     var memories by remember { mutableStateOf(emptyList<MemoryItem>()) }
-    val allowMemorySharing = true
+    val allowMemorySharing = false
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()

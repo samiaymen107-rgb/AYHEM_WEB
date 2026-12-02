@@ -30,6 +30,19 @@ Deno.test("federation CORS is restricted to the verified AYHEM web origin plus e
   assertEquals(source.includes("Access-Control-Allow-Origin"), true);
 });
 
+Deno.test("federation endpoint requires explicit consent before push or pull", async () => {
+  const edge = await Deno.readTextFile(
+    new URL("../functions/ayhem-federation/index.ts", import.meta.url),
+  );
+  const client = await Deno.readTextFile(
+    new URL("../../core/black-box/supabase-federation-client.js", import.meta.url),
+  );
+  assertEquals(edge.includes("input.federation_consent !== true"), true);
+  assertEquals(edge.indexOf("input.federation_consent !== true") < edge.indexOf('if (input.action === "push")'), true);
+  assertEquals(client.includes('request("push", { federation_consent: true, events })'), true);
+  assertEquals(client.includes('request("pull", { federation_consent: true, cursor, limit })'), true);
+});
+
 Deno.test("Android Capacitor package and secure local origin match the AYHEM release contract", async () => {
   const config = JSON.parse(await Deno.readTextFile(
     new URL("../../capacitor.config.json", import.meta.url),
@@ -40,12 +53,12 @@ Deno.test("Android Capacitor package and secure local origin match the AYHEM rel
 });
 
 
-Deno.test("native AYHEM assistant uses private memory automatically without a memory toggle", async () => {
+Deno.test("native AYHEM assistant keeps provider memory sharing disabled by default", async () => {
   const source = await Deno.readTextFile(
     new URL("../../native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt", import.meta.url),
   );
-  assertEquals(source.includes("val allowMemorySharing = true"), true);
+  assertEquals(source.includes("val allowMemorySharing = false"), true);
+  assertEquals(source.includes("val allowMemorySharing = true"), false);
   assertEquals(source.includes("onMemorySharingChange"), false);
   assertEquals(source.includes("Checkbox(checked = allowMemorySharing"), false);
-  assertEquals(source.includes("معطّل افتراضياً"), false);
 });

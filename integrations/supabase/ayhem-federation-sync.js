@@ -66,7 +66,7 @@ async function createRuntimeForUser(userId, session, auth) {
 
 async function getRuntime() {
   await import("./public-config.js");
-  const auth = await import("./ayhem-supabase-auth.js?v=20261124-2");
+  const auth = await import("./ayhem-supabase-auth.js?v=20261129-signup1");
   const session = await auth.getAyhemSession();
   if (!session?.user?.id) throw new Error("authentication_required");
   const userId = session.user.id;

@@ -1,4 +1,4 @@
-import { getAyhemSession, getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261124-2";
+import { getAyhemSession, getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261129-signup1";
 import {
   enableAyhemFederationSync,
   disableAyhemFederationSync,

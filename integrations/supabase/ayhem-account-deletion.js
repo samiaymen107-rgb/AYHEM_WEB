@@ -1,4 +1,4 @@
-import { getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261124-2";
+import { getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261129-signup1";
 import { clearAyhemFederationLocalData } from "./ayhem-federation-sync.js?v=20261202-federation1";
 
 const section = document.getElementById("accountDeletionSection");
