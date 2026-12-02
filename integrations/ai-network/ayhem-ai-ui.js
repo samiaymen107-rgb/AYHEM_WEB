@@ -181,13 +181,11 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
 function renderAyhemAssistantMessage(target, content, documentRef) {
   if (!target || !documentRef?.createElement) { if (target) target.textContent = content; return; }
   target.replaceChildren();
+  target.classList?.remove("is-thinking");
   const lines = String(content || "").replace(/\r\n?/g, "\n").split("\n");
+  const animatedBlocks = [];
   let list = null, code = null, paragraph = [];
-  const flushParagraph = () => {
-    if (!paragraph.length) return;
-    const p = documentRef.createElement("p"); p.className = "ai-md-paragraph";
-    appendInline(p, paragraph.join(" ")); target.append(p); paragraph = [];
-  };
+  const addBlock = (node) => { target.append(node); animatedBlocks.push(node); };
   const appendInline = (parent, value) => {
     const pattern = /(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/g;
     let cursor = 0;
@@ -200,10 +198,23 @@ function renderAyhemAssistantMessage(target, content, documentRef) {
     }
     if (cursor < value.length) parent.append(documentRef.createTextNode(value.slice(cursor)));
   };
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const text = paragraph.join(" ").trim();
+    const sentences = text.match(/[^.!؟]+[.!؟]+|[^.!؟]+$/gu) || [text];
+    for (const sentence of sentences) {
+      if (!sentence.trim()) continue;
+      const p = documentRef.createElement("p");
+      p.className = "ai-md-paragraph ai-sentence";
+      appendInline(p, sentence.trim());
+      addBlock(p);
+    }
+    paragraph = [];
+  };
   for (const line of lines) {
     if (line.startsWith("\x60\x60\x60")) {
       flushParagraph(); list = null;
-      if (code) { target.append(code); code = null; }
+      if (code) { addBlock(code); code = null; }
       else { code = documentRef.createElement("pre"); code.className = "ai-md-code"; }
       continue;
     }
@@ -213,27 +224,44 @@ function renderAyhemAssistantMessage(target, content, documentRef) {
     if (heading) {
       flushParagraph(); list = null;
       const h = documentRef.createElement("h" + Math.min(heading[1].length + 1, 4));
-      appendInline(h, heading[2]); target.append(h); continue;
+      appendInline(h, heading[2]); addBlock(h); continue;
     }
     const item = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.+)$/);
     if (item) {
       flushParagraph();
       if (!list) { list = documentRef.createElement("ul"); list.className = "ai-md-list"; target.append(list); }
-      const li = documentRef.createElement("li"); appendInline(li, item[1]); list.append(li); continue;
+      const li = documentRef.createElement("li"); appendInline(li, item[1]); list.append(li); animatedBlocks.push(li); continue;
     }
     list = null; paragraph.push(line.trim());
   }
-  flushParagraph(); if (code) target.append(code);
-  const actions = documentRef.createElement("div"); actions.className = "ai-message-actions";
-  const copy = documentRef.createElement("button"); copy.type = "button";
-  copy.className = "ai-copy-button"; copy.textContent = "نسخ الرد";
-  copy.addEventListener("click", async () => {
-    try { await globalThis.navigator?.clipboard?.writeText?.(String(content || "")); copy.textContent = "تم النسخ"; }
-    catch { copy.textContent = "تعذر النسخ"; }
-  });
-  actions.append(copy); target.append(actions);
-}
+  flushParagraph(); if (code) addBlock(code);
 
+  const revealBlock = async (block) => {
+    const walker = documentRef.createTreeWalker(block, 4);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    for (const node of textNodes) {
+      const fullText = node.textContent || "";
+      node.textContent = "";
+      for (let i = 0; i < fullText.length; i++) {
+        node.textContent += fullText[i];
+        if (i < fullText.length - 1) await new Promise(resolve => setTimeout(resolve, 14));
+      }
+    }
+    block.scrollIntoView?.({ block: "end", behavior: "smooth" });
+  };
+  (async () => {
+    for (const block of animatedBlocks) await revealBlock(block);
+    const actions = documentRef.createElement("div"); actions.className = "ai-message-actions";
+    const copy = documentRef.createElement("button"); copy.type = "button";
+    copy.className = "ai-copy-button"; copy.textContent = "نسخ الرد";
+    copy.addEventListener("click", async () => {
+      try { await globalThis.navigator?.clipboard?.writeText?.(String(content || "")); copy.textContent = "تم النسخ"; }
+      catch { copy.textContent = "تعذر النسخ"; }
+    });
+    actions.append(copy); target.append(actions);
+  })();
+}
 export async function mountAyhemAIUI({ documentRef = globalThis.document, clientFactory = createSupabaseAIClient } = {}) {
   const status = documentRef?.getElementById("aiConnectionStatus");
   const input = documentRef?.getElementById("aiPrompt");
