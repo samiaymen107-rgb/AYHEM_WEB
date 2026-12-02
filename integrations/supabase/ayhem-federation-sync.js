@@ -3,6 +3,7 @@ import { createMemoryStore } from "../../core/black-box/memory-store.js";
 import { createSyncOutbox } from "../../core/black-box/sync-outbox.js";
 import { createSupabaseFederationClient } from "../../core/black-box/supabase-federation-client.js";
 import { createFederationSyncCoordinator } from "../../core/black-box/federation-sync-coordinator.js";
+import { clearFederationLocalData } from "../../core/black-box/federation-local-cleanup.js";
 
 const CONSENT_PREFIX = "AYHEM_FEDERATION_CONSENT_V1:";
 const runtimes = new Map();
@@ -60,7 +61,7 @@ async function createRuntimeForUser(userId, session, auth) {
     getUserId: async () => (await currentSession()).user.id,
     storage,
   });
-  return Object.freeze({ userId, storage, outbox, coordinator, getConsent });
+  return Object.freeze({ userId, storage, adapter, outbox, coordinator, getConsent });
 }
 
 async function getRuntime() {
@@ -114,4 +115,22 @@ export async function getAyhemFederationSyncStatus() {
 export async function listLocalAyhemFederationMemory() {
   const runtime = await getRuntime();
   return runtime.coordinator.listLocalRecords();
+}
+
+export async function clearAyhemFederationLocalData(userId) {
+  const pendingRuntime = runtimes.get(userId);
+  let runtime = null;
+  if (pendingRuntime) {
+    try { runtime = await pendingRuntime; } catch { /* cleanup still attempts database deletion */ }
+  }
+  let storage = null;
+  try { storage = globalThis.localStorage || null; } catch { /* helper reports unavailable cleanup */ }
+  const result = await clearFederationLocalData({
+    userId,
+    indexedDBImpl: globalThis.indexedDB,
+    storage,
+    closeDatabase: async () => { if (runtime?.adapter) await runtime.adapter.close(); },
+  });
+  runtimes.delete(userId);
+  return result;
 }
