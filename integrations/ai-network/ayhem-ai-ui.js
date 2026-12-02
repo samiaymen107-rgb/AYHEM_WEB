@@ -570,7 +570,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         ? " " + providerLabel + " — " + routeLabel + " " + requestLabel + " " + memoryAuditLabel
         : "";
       status.textContent = "تم استلام الرد." + memoryLabel + technicalLabel;
-      feedbackPanel.hidden = false;
+      feedbackPanel.hidden = true; // Learning is automatic; no memory/learning controls are shown in chat.
       feedbackStatus.textContent = automaticCorrectionSaved
         ? "تعلّم أيهم التصحيح تلقائياً وحفظه محلياً."
         : localLearningContext ? "استُخدمت تصحيحات محلية سابقة ذات صلة." : "التعلّم المحلي جاهز لالتقاط التصحيحات الواضحة تلقائياً.";
