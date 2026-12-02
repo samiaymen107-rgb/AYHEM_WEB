@@ -269,29 +269,21 @@ Deno.test("AYHEM knowledge capture: multilingual extracted content is private, a
 });
 
 
-Deno.test("AYHEM private knowledge: all selected Tesseract languages and AI opt-in are explicit", async () => {
+Deno.test("AYHEM private knowledge: account memory is always automatic and no toggle is exposed", async () => {
   const library = await read("integrations/supabase/ayhem-file-library.js");
   const ai = await read("integrations/ai-network/ayhem-ai-ui.js");
   const html = await read("index.html");
-  includes(library, "createWorker(languages.join(\"+\"), 1", "OCR must use all user-selected Tesseract languages");
+  includes(library, "createWorker(languages.join(\"+\")", "OCR must use all user-selected Tesseract languages");
   includes(library, "codes.length > 10", "OCR must cap the number of language models loaded in one operation");
   includes(html, 'value="ara+fra+eng"', "Arabic, French, and English must be the default language selection");
-  includes(ai, 'getElementById("ayhemUseKnowledgeInAI")?.checked === true', "All cloud memory must require explicit opt-in before AI use");
-  includes(ai, "if (allowMemorySharing) {", "Cloud memories must not even be read without consent");
-  includes(ai, "memorySharingDisabled: !allowMemorySharing", "The UI must distinguish disabled sharing from an empty memory result");
-  includes(ai, "let allowMemorySharing = false;", "Consent snapshot must be declared in the request scope");
-  includes(ai, "allowMemorySharing = documentRef.getElementById(\"ayhemUseKnowledgeInAI\")?.checked === true;", "Consent snapshot must be captured once before reading cloud memory");
-  includes(ai, "memory_sharing_consent: allowMemorySharing,", "The same consent snapshot must be sent to the gateway");
-  const askBlock = ai.slice(ai.indexOf("async ask("), ai.indexOf("\n\n\nfunction renderAyhemAssistantMessage"));
-  assert(!/const allowMemorySharing = documentRef\\.getElementById\\("ayhemUseKnowledgeInAI"\\)/.test(askBlock),
-    "Consent must not be block-scoped inside the memory-read try block");
-  includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must not be sent without consent");
-  includes(ai, "async function createSupabaseAIClient({ documentRef = globalThis.document } = {})", "AI client must receive its document reference explicitly");
-  includes(ai, "clientFactory({ documentRef })", "The mounted UI document must be passed into the AI client factory");
-  includes(html, 'id="ayhemUseKnowledgeInAI" type="checkbox"', "A visible consent checkbox must control all memory sharing");
-  includes(html, "الموافقة مؤقتة لهذه الجلسة", "The consent label must explain session-only scope");
-  includes(html, "تُلغى عند تحديث الصفحة", "The consent label must disclose when session consent resets");
-  assert(!ai.includes('startsWith("ayhem-private-file-library")'), "The consent gate must cover all memory classes rather than filtering only private files");
+  includes(ai, "const allowMemorySharing = true;", "Authenticated account memory must be enabled automatically for every request");
+  includes(ai, "const records = await memoryStore.list({ limit: 100 });", "The current user's private memory must be retrieved automatically");
+  includes(ai, "memory_sharing_consent: allowMemorySharing,", "The gateway must receive the automatic memory-context flag");
+  includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must be included with automatic account memory");
+  assert(!html.includes("ayhemUseKnowledgeInAI"), "The chat UI must not expose a memory consent checkbox");
+  assert(!html.includes("استخدام ذاكرتي في الإجابات"), "The chat UI must not display the memory toggle text");
+  assert(!ai.includes('getElementById("ayhemUseKnowledgeInAI")'), "Memory activation must not depend on a UI control");
+  assert(!ai.includes('startsWith("ayhem-private-file-library")'), "Automatic memory must keep all account memory classes in scope");
 });
 
 Deno.test("AYHEM private knowledge bank: authenticated users can search saved knowledge", async () => {
