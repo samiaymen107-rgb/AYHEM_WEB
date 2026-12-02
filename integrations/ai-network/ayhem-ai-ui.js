@@ -128,21 +128,17 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         let projectSummaryContext = "";
         let memoryReadError = false;
         let memoryReadErrorCode = "";
-        // Keep one consent snapshot for the entire request. It must remain in
-        // scope after the memory-read try/catch so response metadata is safe.
-        let allowMemorySharing = false;
+        // Private account memory is always retrieved for the authenticated
+        // owner. The UI has no session toggle; the gateway receives only the
+        // current user's bounded, relevant context.
+        const allowMemorySharing = true;
         try {
-          // Deny by default: do not even read cloud memories unless the user
-          // explicitly opts in for this page session.
-          allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-          if (allowMemorySharing) {
-            const records = await memoryStore.list({ limit: 100 });
-            memoryContext = buildRelevantMemoryContext(prompt, records);
-            projectSummaryContext = buildAyhemProjectSummaryContext(records);
-            memoryRecordsUsed = memoryContext
-              ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
-              : 0;
-          }
+          const records = await memoryStore.list({ limit: 100 });
+          memoryContext = buildRelevantMemoryContext(prompt, records);
+          projectSummaryContext = buildAyhemProjectSummaryContext(records);
+          memoryRecordsUsed = memoryContext
+            ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
+            : 0;
         } catch (memoryError) {
           // Keep chat available, but preserve only a safe diagnostic identifier.
           // Never expose raw messages, tokens, user IDs, or memory contents.
