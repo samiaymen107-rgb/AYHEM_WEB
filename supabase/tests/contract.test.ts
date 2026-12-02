@@ -271,21 +271,23 @@ Deno.test("AYHEM knowledge capture: multilingual extracted content is private, a
 });
 
 
-Deno.test("AYHEM private knowledge: account memory is always automatic and no toggle is exposed", async () => {
+Deno.test("AYHEM private knowledge: AI sharing stays disabled by default while private memory remains owner-scoped", async () => {
   const library = await read("integrations/supabase/ayhem-file-library.js");
   const ai = await read("integrations/ai-network/ayhem-ai-ui.js");
   const html = await read("index.html");
   includes(library, "createWorker(languages.join(\"+\")", "OCR must use all user-selected Tesseract languages");
   includes(library, "codes.length > 10", "OCR must cap the number of language models loaded in one operation");
   includes(html, 'value="ara+fra+eng"', "Arabic, French, and English must be the default language selection");
-  includes(ai, "const allowMemorySharing = true;", "Authenticated account memory must be enabled automatically for every request");
-  includes(ai, "const records = await memoryStore.list({ limit: 100 });", "The current user's private memory must be retrieved automatically");
-  includes(ai, "memory_sharing_consent: allowMemorySharing,", "The gateway must receive the automatic memory-context flag");
-  includes(ai, "allowMemorySharing ? localLearningContext : \"\"", "Local learned corrections must be included with automatic account memory");
-  assert(!html.includes("ayhemUseKnowledgeInAI"), "The chat UI must not expose a memory consent checkbox");
-  assert(!html.includes("استخدام ذاكرتي في الإجابات"), "The chat UI must not display the memory toggle text");
-  assert(!ai.includes('getElementById("ayhemUseKnowledgeInAI")'), "Memory activation must not depend on a UI control");
-  assert(!ai.includes('startsWith("ayhem-private-file-library")'), "Automatic memory must keep all account memory classes in scope");
+  includes(ai, "const allowMemorySharing = false;", "Private memory must not be shared with the AI provider by default");
+  includes(ai, "const records = await memoryStore.list({ limit: 100 });", "The authenticated user's private memory remains available to the app");
+  includes(ai, 'memory_context: allowMemorySharing ? memoryContext : ""', "Private memory context must be omitted from the provider payload without consent");
+  includes(ai, 'project_summary_context: allowMemorySharing ? projectSummaryContext : ""', "Project memory must be omitted from the provider payload without consent");
+  includes(ai, 'local_learning_context: allowMemorySharing ? localLearningContext : ""', "Local learned corrections must be omitted without consent");
+  includes(ai, "memory_sharing_consent: allowMemorySharing,", "The gateway must receive the closed consent state");
+  assert(!html.includes("ayhemUseKnowledgeInAI"), "The chat UI must not expose a hidden memory consent control");
+  assert(!html.includes("استخدام ذاكرتي في الإجابات"), "The chat UI must not display a memory toggle");
+  assert(!ai.includes('getElementById("ayhemUseKnowledgeInAI")'), "Memory activation must not depend on an unverified UI control");
+  assert(!ai.includes('startsWith("ayhem-private-file-library")'), "Private memory classes remain available to the account memory bank");
 });
 
 Deno.test("AYHEM private knowledge bank: authenticated users can search saved knowledge", async () => {
@@ -313,10 +315,10 @@ Deno.test("AYHEM scanned PDF OCR: local bounded page rendering and private prove
   assert(!library.includes("functions.invoke"), "Scanned PDF OCR must not call an AI/server parser");
 });
 
-Deno.test("AYHEM native Android: private memory is automatic and memory deletion requires confirmation", async () => {
+Deno.test("AYHEM native Android: provider memory sharing is disabled by default and memory deletion requires confirmation", async () => {
   const source = await read("native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt");
-  includes(source, "val allowMemorySharing = true", "Android private memory context must be enabled automatically");
-  includes(source, "if (allowMemorySharing)", "Android must not attach memory context unless the user opts in");
+  includes(source, "val allowMemorySharing = false", "Android must keep provider memory sharing disabled by default");
+  includes(source, "if (allowMemorySharing)", "Android must attach memory context only when sharing is explicitly enabled");
   includes(source, '.put("memory_sharing_consent", memorySharingConsent)', "Android must pass explicit consent to the server gateway");
   assert(!source.includes("onMemorySharingChange"), "Android must not expose a memory-sharing toggle");
   assert(!source.includes("Checkbox(checked = allowMemorySharing"), "Android memory toggle must remain hidden");
@@ -326,6 +328,26 @@ Deno.test("AYHEM native Android: private memory is automatic and memory deletion
   includes(source, "onDelete(id)", "Deletion must occur only from the explicit confirmation action");
 });
 
+
+Deno.test("Browser consumers share one Supabase Auth module instance", async () => {
+  const consumers = [
+    "AYHEM_MASTER_ORCHESTRATOR.js",
+    "integrations/supabase/ayhem-auth-ui.js",
+    "integrations/supabase/ayhem-account-deletion.js",
+    "integrations/supabase/ayhem-file-library.js",
+    "integrations/supabase/ayhem-knowledge-capture.js",
+    "integrations/supabase/ayhem-memory-ui.js",
+    "integrations/supabase/ayhem-remote-memory.js",
+    "integrations/supabase/ayhem-federation-sync.js",
+    "integrations/supabase/ayhem-federation-ui.js",
+    "integrations/ai-network/ayhem-ai-ui.js",
+  ];
+  for (const path of consumers) {
+    const source = await read(path);
+    includes(source, "ayhem-supabase-auth.js?v=20261129-signup1", path + " must use the canonical Supabase Auth module URL");
+    assert(!source.includes("ayhem-supabase-auth.js?v=20261124-2"), path + " must not load a second Supabase Auth module instance");
+  }
+});
 
 Deno.test("AI gateway: two-tier router and three-layer memory contracts", async () => {
   const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
