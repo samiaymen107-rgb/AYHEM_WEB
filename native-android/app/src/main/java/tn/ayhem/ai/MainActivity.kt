@@ -244,7 +244,7 @@ private fun MainShell(context: Context) {
     var session by remember { mutableStateOf(SecureTokenStore.read(context)) }
     val token = session?.accessToken
     var memories by remember { mutableStateOf(emptyList<MemoryItem>()) }
-    var allowMemorySharing by remember { mutableStateOf(false) }
+    val allowMemorySharing = true
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -293,7 +293,6 @@ private fun MainShell(context: Context) {
                 memories,
                 busy,
                 allowMemorySharing,
-                onMemorySharingChange = { allowMemorySharing = it },
                 onSend = { question, complete ->
                 scope.launch {
                     busy = true
@@ -462,7 +461,6 @@ private fun AssistantScreen(
     memories: List<MemoryItem>,
     busy: Boolean,
     allowMemorySharing: Boolean,
-    onMemorySharingChange: (Boolean) -> Unit,
     onSend: (String, (String) -> Unit) -> Unit
 ) {
     data class ChatLine(val fromUser: Boolean, val text: String)
@@ -473,10 +471,6 @@ private fun AssistantScreen(
     Column(Modifier.fillMaxSize()) {
         Text("المساعد الذكي", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(if (isSignedIn) "متصل بخدمة AYHEM السحابية" else "سجّل الدخول من تبويب الذاكرة لتفعيل المساعد", color = Cyan, fontSize = 12.sp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = allowMemorySharing, onCheckedChange = onMemorySharingChange)
-            Text("أوافق على إرسال مقتطفات من ذاكرتي إلى مزوّد الذكاء الاصطناعي. معطّل افتراضياً.", color = Color(0xFFB7D5EA), fontSize = 11.sp)
-        }
         Spacer(Modifier.height(10.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(chat) { line ->
@@ -510,6 +504,6 @@ private fun AssistantScreen(
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (busy) "جارٍ الاتصال..." else "إرسال إلى AYHEM") }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
-        Text(if (allowMemorySharing) "ستُرسل الرسالة ومقتطفات الذاكرة المختارة إلى خدمة AYHEM." else "لن تُرسل أي مقتطفات من الذاكرة؛ تُرسل رسالتك فقط.", color = Color(0xFF7898B4), fontSize = 10.sp)
+        Text("تُستخدم ذاكرتك الخاصة تلقائياً ضمن سياق الإجابة.", color = Color(0xFF7898B4), fontSize = 10.sp)
     }
 }
