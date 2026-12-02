@@ -38,4 +38,4 @@ jobs:
       - name: Run federation contract tests
         run: deno test --allow-read supabase/tests/ayhem-federation-contract.test.ts
       - name: Type-check federation Edge Function
-        run: deno check supabase/functions/ayhem-federation/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/ayhem-federation/index.ts
