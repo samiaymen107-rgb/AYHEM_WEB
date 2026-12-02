@@ -12,7 +12,7 @@ test("official site is Arabic RTL and mobile responsive", () => {
   assert.match(page, /<html lang="ar" dir="rtl">/);
   assert.match(page, /يفهمك بلغتك/);
   assert.doesNotMatch(page, /يفهمك بالتونسي/);
-  assert.match(page, /AYHEM — Your Digital Mind\\./);
+  assert.ok(page.includes("AYHEM — Your Digital Mind."));
   assert.doesNotMatch(page, /عقلك الرقمي — مشروع تونسي/);
   assert.match(page, /name="viewport"/);
   assert.match(page, /@media\s*\(max-width:/);
