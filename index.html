@@ -551,3 +551,78 @@ navigate("ai");
 <script type="module" src="./integrations/supabase/ayhem-file-library.js?v=20261126-scanned-pdf1"></script>
 <script type="module" src="./integrations/ai-network/ayhem-ai-ui.js?v=20261202-sentence-stream1"></script>
 </body></html>
+
+/* AYHEM bilingual premium brand button */
+.app.chat-mode .welcome-card{
+  width:100%;
+  max-width:620px;
+  margin:auto auto 18px;
+  padding:clamp(18px,4vh,34px) 10px 24px;
+}
+.app.chat-mode .welcome-orb{
+  width:clamp(176px,48vw,218px);
+  min-height:clamp(176px,48vw,218px);
+  aspect-ratio:1;
+  padding:20px;
+  gap:8px;
+  border-radius:34px;
+  border:1px solid rgba(119,211,255,.62);
+  background:
+    radial-gradient(circle at 28% 18%,rgba(255,255,255,.2),transparent 30%),
+    radial-gradient(circle at 50% 0,rgba(64,171,255,.3),transparent 62%),
+    linear-gradient(145deg,#173e66 0%,#102b49 55%,#091a30 100%);
+  box-shadow:
+    0 0 0 7px rgba(57,139,255,.09),
+    0 0 0 15px rgba(86,213,232,.045),
+    0 22px 56px rgba(0,0,0,.48),
+    0 0 38px rgba(57,139,255,.2),
+    inset 0 1px 0 rgba(255,255,255,.22);
+}
+.app.chat-mode .welcome-orb:before{
+  inset:10px;
+  border:1px solid rgba(151,220,255,.3);
+  border-radius:25px;
+}
+.app.chat-mode .welcome-orb:after{
+  width:230px;height:230px;right:-145px;top:-145px;
+  border-color:rgba(86,213,232,.3);
+  box-shadow:0 0 0 14px rgba(86,213,232,.05),0 0 0 29px rgba(86,213,232,.03);
+}
+.app.chat-mode .welcome-ar{
+  font-size:clamp(2.9rem,12vw,3.8rem);
+  font-weight:950;
+  line-height:1.12;
+  color:#f1f8ff;
+  text-shadow:0 0 24px rgba(117,204,255,.42);
+}
+.app.chat-mode .welcome-en{
+  font-size:clamp(1.02rem,4.5vw,1.25rem);
+  font-weight:900;
+  letter-spacing:.38em;
+  padding-left:.38em;
+  color:#83e6f4;
+  text-shadow:0 0 16px rgba(86,213,232,.35);
+}
+.app.chat-mode .welcome-signal{
+  width:64px;height:3px;margin-top:10px;
+  background:linear-gradient(90deg,transparent,#70c8ff,#70f0ee,transparent);
+  box-shadow:0 0 18px rgba(86,213,232,.72);
+}
+@media(max-height:650px){
+  .app.chat-mode .welcome-card{padding:10px 7px 16px}
+  .app.chat-mode .welcome-orb{
+    width:clamp(132px,34vw,158px);
+    min-height:clamp(132px,34vw,158px);
+    padding:14px;border-radius:27px;
+  }
+  .app.chat-mode .welcome-ar{font-size:2.55rem}
+  .app.chat-mode .welcome-en{font-size:.92rem}
+}
+@media(max-height:480px){
+  .app.chat-mode .welcome-card{padding:4px 7px 8px}
+  .app.chat-mode .welcome-orb{
+    width:112px;min-height:112px;padding:10px;border-radius:23px;
+  }
+  .app.chat-mode .welcome-ar{font-size:2.1rem}
+  .app.chat-mode .welcome-en{font-size:.78rem}
+}
