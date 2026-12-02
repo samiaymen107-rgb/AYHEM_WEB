@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07111f"><meta name="description" content="AYHEM — تطبيق العقل الرقمي على الهاتف">
 <title>AYHEM | أيهم</title>
-<link rel="stylesheet" href="./ayhem-chatgpt-shell.css?v=20261127-chat-first1">
+<link rel="stylesheet" href="./ayhem-chatgpt-shell.css?v=20261202-minimal-pro1">
 <style>
 :root{color-scheme:dark;--bg:#07111f;--surface:#102139;--surface2:#152b45;--text:#f5f7fb;--muted:#a9b8ca;--gold:#d9b66f;--line:rgba(210,224,240,.14);--safe-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
@@ -182,11 +182,20 @@ main.app.chat-mode>.workspace>#screen-home{display:none!important}
 <section class="screen chat-screen active" id="screen-ai" aria-label="محادثة أيهم">
   <div class="chat-top"><div><strong>أيهم</strong><small id="aiConnectionStatus" role="status" aria-live="polite">جارٍ تهيئة الاتصال...</small></div><span class="chat-mark" aria-hidden="true">A</span><button class="chat-menu" id="chatMenuBtn" type="button" aria-label="فتح سجل المحادثة والتنقل" aria-expanded="false">☰</button></div><div class="chat-drawer-backdrop" id="chatDrawerBackdrop" hidden></div><aside class="chat-drawer" id="chatDrawer" aria-label="سجل المحادثة والتنقل" aria-hidden="true"><div class="chat-drawer-head"><strong>القائمة</strong><button id="chatDrawerClose" type="button" aria-label="إغلاق القائمة">×</button></div><button type="button" id="chatHistoryTop">سجل المحادثة الحالية</button><button type="button" data-chat-go="home">الرئيسية</button><button type="button" data-chat-go="memory">الذاكرة السحابية</button><button type="button" data-chat-go="account">الحساب</button></aside>
   <div id="aiConversation" class="chat-history" aria-live="polite">
+    <div class="welcome-card" id="ayhemWelcome">
+      <div class="welcome-orb"><span class="welcome-ar">أيهم</span><span class="welcome-en">AYHEM</span><span class="welcome-signal"></span></div>
+      <h1>كيف أقدر أساعدك؟</h1>
+      <div class="welcome-prompts" aria-label="اقتراحات للبدء">
+        <button type="button" data-prompt="اشرح لي هذا الموضوع ببساطة">اشرح لي موضوعًا</button>
+        <button type="button" data-prompt="ساعدني في تنظيم أفكاري وخطتي">نظّم أفكاري</button>
+        <button type="button" data-prompt="اكتب لي نصًا احترافيًا">اكتب لي نصًا</button>
+      </div>
+    </div>
     <div id="aiOutput" class="assistant-message" role="status"></div>
   </div>
   <section class="chat-composer" aria-label="إرسال رسالة">
-    <label class="memory-consent" for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" /> أوافق على إرسال مقتطفات ذات صلة من ذاكرتي السحابية وبنك ملفاتي الخاصة وتصحيحات التعلّم المحلي إلى مزوّد الذكاء الاصطناعي. معطّل افتراضياً؛ دون تفعيل لن تُرسل مقتطفات الذاكرة. الموافقة مؤقتة لهذه الجلسة وتُلغى عند تحديث الصفحة.</label>
-    <textarea id="aiPrompt" aria-label="اكتب سؤالك" placeholder="اسأل أيهم..." maxlength="8000" rows="1"></textarea>
+    <label class="memory-consent" for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" /> استخدام ذاكرتي في الإجابات <span>اختياري · لهذه الجلسة فقط</span></label>
+    <textarea id="aiPrompt" aria-label="اكتب سؤالك" placeholder="اكتب رسالتك..." maxlength="8000" rows="1"></textarea>
     <button class="chat-send" id="aiSendBtn" type="button" aria-label="إرسال الرسالة">↑</button>
     <p class="chat-disclaimer">قد يخطئ أيهم. تحقّق من المعلومات المهمة.</p>
   </section>
@@ -289,6 +298,7 @@ document.getElementById("chatHistoryTop")?.addEventListener("click",()=>{setChat
 document.querySelectorAll("[data-chat-go]").forEach(b=>b.addEventListener("click",()=>{setChatDrawer(false);navigate(b.dataset.chatGo);}));
 
 document.getElementById("dashboardBtn").addEventListener("click",()=>location.href="AYHEM_DASHBOARD.html");
+document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById("aiPrompt");if(input){input.value=button.dataset.prompt||"";input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));}}));
 document.getElementById("startBtn").addEventListener("click",async()=>{const b=document.getElementById("startBtn"),v=document.getElementById("view");b.disabled=true;v.textContent="جارٍ فحص وحدات AYHEM...";try{const r=await window.AYHEM_ORCHESTRATOR.start();v.textContent="حالة النظام: "+r.state+" ("+r.ready+"/"+r.total+")";}catch(e){v.textContent="تعذر الفحص: "+(e?.message||e)}finally{navigate("ai");b.disabled=false}});
 // Re-assert the intended initial screen after all navigation handlers are registered.
 navigate("ai");
