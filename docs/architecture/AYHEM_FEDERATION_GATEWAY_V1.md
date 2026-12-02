@@ -22,7 +22,7 @@ Status: deployed to the AYHEM Supabase project on 2026-12-02. Migration 20261202
 - No full chat transcript is synchronized. No background scheduler is enabled.
 
 ## Data safety
-- No old cloud-memory rows or legacy IndexedDB/localStorage records were migrated.
+- No old cloud-memory rows or legacy IndexedDB/localStorage records were migrated. No legacy IndexedDB migration is included.
 - The federation table was empty at initial deployment; no historical records were backfilled.
 - Local federation databases are isolated by authenticated user ID.
 - Confirmed account deletion revokes local federation consent and attempts to delete only that account's local federation database.
