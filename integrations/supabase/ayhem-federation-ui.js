@@ -1,0 +1,101 @@
+import { getAyhemSession, getAyhemSupabaseClient } from "./ayhem-supabase-auth.js?v=20261124-2";
+import {
+  enableAyhemFederationSync,
+  disableAyhemFederationSync,
+  syncAyhemFederationNow,
+  getAyhemFederationSyncStatus,
+} from "./ayhem-federation-sync.js?v=20261202-federation1";
+
+const enableButton = document.getElementById("ayhemFederationEnable");
+const syncButton = document.getElementById("ayhemFederationNow");
+const disableButton = document.getElementById("ayhemFederationDisable");
+const status = document.getElementById("ayhemFederationStatus");
+
+function show(message) {
+  if (status) status.textContent = message;
+}
+
+async function refresh() {
+  try {
+    const session = await getAyhemSession();
+    const authenticated = Boolean(session?.user?.id);
+    for (const button of [enableButton, syncButton, disableButton]) {
+      if (button) button.disabled = !authenticated;
+    }
+    if (!authenticated) {
+      if (enableButton) enableButton.hidden = false;
+      if (syncButton) syncButton.hidden = true;
+      if (disableButton) disableButton.hidden = true;
+      show("سجّل الدخول أولاً. لا تُرسل أحداث المزامنة دون موافقة صريحة.");
+      return;
+    }
+    const current = await getAyhemFederationSyncStatus();
+    if (enableButton) enableButton.hidden = current.enabled;
+    if (syncButton) syncButton.hidden = !current.enabled;
+    if (disableButton) disableButton.hidden = !current.enabled;
+    show(current.enabled
+      ? "المزامنة مفعّلة لهذا الحساب على هذا الجهاز. أحداث معلّقة: " + current.pendingCount + ". لا توجد مزامنة خلفية."
+      : "المزامنة بين تطبيقات AYHEM متوقفة. الذاكرة السحابية الأساسية تستمر وفق إعدادات الحساب.");
+  } catch (error) {
+    show("تعذر فحص حالة المزامنة: " + (error?.message || "خطأ"));
+  }
+}
+
+enableButton?.addEventListener("click", async () => {
+  const accepted = globalThis.confirm?.(
+    "تفعيل مزامنة AYHEM بين الأجهزة والتطبيقات؟ ستُرسل سجلات الذاكرة الجديدة التي ينشئها هذا الجهاز، ويمكن جلب أحداث الحساب الأخرى. لن تُرسل المحادثات كاملة، ولن تُنقل السجلات القديمة، ولن تعمل المزامنة في الخلفية. يمكنك إيقافها لاحقاً."
+  );
+  if (accepted !== true) return;
+  enableButton.disabled = true;
+  show("جارٍ تفعيل المزامنة وإرسال الأحداث المعلّقة...");
+  try {
+    const result = await enableAyhemFederationSync();
+    show("تم تفعيل المزامنة. أُرسل " + (result.pushed?.delivered || 0) +
+      " حدث، واستُورد " + result.imported + " سجل، وتُرك " + result.duplicates +
+      " سجل مطابقاً دون تكرار.");
+  } catch (error) {
+    show("تم حفظ موافقتك، لكن المزامنة لم تكتمل بعد. ستبقى السجلات المحلية محفوظة ويمكن إعادة المحاولة. " +
+      (error?.message || ""));
+  } finally {
+    await refresh();
+  }
+});
+
+syncButton?.addEventListener("click", async () => {
+  syncButton.disabled = true;
+  show("جارٍ إرسال الأحداث المعلّقة وجلب الأحداث الجديدة...");
+  try {
+    const result = await syncAyhemFederationNow();
+    show("اكتملت المزامنة: أُرسل " + (result.pushed?.delivered || 0) +
+      " حدث، واستُورد " + result.imported + " سجل، وتُرك " + result.duplicates +
+      " سجل مطابقاً دون تكرار." + (result.hasMore ? " توجد دفعة أخرى؛ أعد المزامنة لجلبها." : ""));
+  } catch (error) {
+    show("تعذرت المزامنة حالياً. لم يُحذف أي سجل، وستبقى الأحداث المعلّقة لإعادة المحاولة. " +
+      (error?.message || ""));
+  } finally {
+    await refresh();
+  }
+});
+
+disableButton?.addEventListener("click", async () => {
+  const accepted = globalThis.confirm?.("إيقاف مزامنة federation على هذا الجهاز؟ لن تُحذف الذاكرة أو الأحداث المعلّقة.");
+  if (accepted !== true) return;
+  disableButton.disabled = true;
+  try {
+    await disableAyhemFederationSync();
+    show("تم إيقاف إرسال وجلب أحداث federation على هذا الجهاز. بقيت الذاكرة والأحداث المعلّقة محفوظة.");
+  } catch (error) {
+    show("تعذر إيقاف المزامنة: " + (error?.message || "خطأ"));
+  } finally {
+    await refresh();
+  }
+});
+
+try {
+  await import("./public-config.js");
+  const client = getAyhemSupabaseClient();
+  client.auth.onAuthStateChange(() => { refresh(); });
+  await refresh();
+} catch (error) {
+  show("تعذر تهيئة مزامنة federation: " + (error?.message || "خطأ"));
+}
