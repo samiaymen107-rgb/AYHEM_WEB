@@ -138,10 +138,9 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         let projectSummaryContext = "";
         let memoryReadError = false;
         let memoryReadErrorCode = "";
-        // Private account memory is always retrieved for the authenticated
-        // owner. The UI has no session toggle; the gateway receives only the
-        // current user's bounded, relevant context.
-        const allowMemorySharing = true;
+        // Private memory remains stored and owner-scoped. Sharing with the
+        // external AI provider stays disabled until explicit user consent.
+        const allowMemorySharing = false;
         try {
           const records = await memoryStore.list({ limit: 100 });
           let localRecords = [];
@@ -195,8 +194,8 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
             message: prompt,
             reasoning_context: typeof reasoningContext === "string" ? reasoningContext.slice(0, 4000) : "",
             short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
-            memory_context: memoryContext,
-            project_summary_context: projectSummaryContext,
+            memory_context: allowMemorySharing ? memoryContext : "",
+            project_summary_context: allowMemorySharing ? projectSummaryContext : "",
             local_learning_context: allowMemorySharing ? localLearningContext : "",
             memory_sharing_consent: allowMemorySharing,
           },
@@ -226,7 +225,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         }
         const reply = typeof data?.reply === "string" ? data.reply.trim() : "";
         if (!reply) throw new Error(data?.error || "لم يصل رد نصي من AYHEM.");
-        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing, routingTier: typeof data.routing_tier === "string" ? data.routing_tier : "unknown", requestId: typeof data.request_id === "string" ? data.request_id : "", routerInvoked: data.router_invoked === true, memoryContextIncluded: data.memory_context_included === true, memoryWriteStatus: typeof data.memory_write_status === "string" ? data.memory_write_status : "unknown" };
+        return { output: reply, provider: data.provider || "unknown", model: typeof data.model === "string" ? data.model : "", memoryRecordsUsed: allowMemorySharing ? memoryRecordsUsed : 0, memoryReadError, memoryReadErrorCode, memorySharingDisabled: !allowMemorySharing, routingTier: typeof data.routing_tier === "string" ? data.routing_tier : "unknown", requestId: typeof data.request_id === "string" ? data.request_id : "", routerInvoked: data.router_invoked === true, memoryContextIncluded: data.memory_context_included === true, memoryWriteStatus: typeof data.memory_write_status === "string" ? data.memory_write_status : "unknown" };
       } catch (error) {
         if (controller.signal.aborted) throw new Error("انتهت مهلة الواجهة بعد 30 ثانية. أعد المحاولة.");
         throw error;
