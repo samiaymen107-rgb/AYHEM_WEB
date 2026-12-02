@@ -411,9 +411,8 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     // message with the initial placeholder once the conversation has started.
     const conversationStarted = Boolean(conversation?.querySelector?.(".user-message"));
     if (!sending && initialized && !conversationStarted) {
-      output.textContent = authenticated
-        ? "ابدأ محادثتك مع أيهم."
-        : "سجّل الدخول للبدء.";
+      // Keep the conversation canvas clean; connection state remains in the top bar.
+      output.textContent = "";
     }
   };
 
