@@ -5,6 +5,8 @@ on:
     paths:
       - "prototypes/ayhem-free-plus/**"
       - "tests/ayhem-free-plus-plan-model.test.mjs"
+      - "core/billing/**"
+      - "tests/ayhem-entitlements.test.mjs"
       - ".github/workflows/ayhem-free-plus-tests.yml"
   push:
     branches:
@@ -29,6 +31,8 @@ jobs:
         with:
           node-version: 22
       - name: Run Free / Plus catalog tests
-        run: node --test tests/ayhem-free-plus-plan-model.test.mjs
+        run: node --test tests/ayhem-free-plus-plan-model.test.mjs tests/ayhem-entitlements.test.mjs
       - name: Check catalog module syntax
-        run: node --check prototypes/ayhem-free-plus/plan-model.mjs
+        run: |
+          node --check prototypes/ayhem-free-plus/plan-model.mjs
+          node --check core/billing/entitlements.mjs
