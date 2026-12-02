@@ -29,3 +29,12 @@ Deno.test("federation CORS is restricted to the verified AYHEM web origin plus e
   assertEquals(source.includes("AYHEM_FEDERATION_ALLOWED_ORIGINS"), true);
   assertEquals(source.includes("Access-Control-Allow-Origin"), true);
 });
+
+Deno.test("Android Capacitor package and secure local origin match the AYHEM release contract", async () => {
+  const config = JSON.parse(await Deno.readTextFile(
+    new URL("../../capacitor.config.json", import.meta.url),
+  ));
+  assertEquals(config.appId, "com.ayhem.ai");
+  assertEquals(config.server.hostname, "localhost");
+  assertEquals(config.server.androidScheme, "https");
+});
