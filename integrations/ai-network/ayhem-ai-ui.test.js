@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRelevantMemoryContext, mountAyhemAIUI, parseAyhemExplicitMemorySave, parseAyhemExplicitProjectSummarySave, parseAyhemAutomaticCorrection, cleanAyhemReply, getAyhemLocalGreeting } from "./ayhem-ai-ui.js";
+import { buildRelevantMemoryContext, mountAyhemAIUI, parseAyhemExplicitMemorySave, parseAyhemExplicitProjectSummarySave, parseAyhemAutomaticCorrection, shouldAutoSaveAyhemMemory, cleanAyhemReply, getAyhemLocalGreeting } from "./ayhem-ai-ui.js";
 
 function fakeDocument() {
   const elements = Object.fromEntries(
@@ -247,6 +247,35 @@ test("automatically learns a clearly marked correction locally", async () => {
     if (originalStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = originalStorage;
   }
+});
+
+
+test("automatically selects durable non-sensitive facts and preferences only", () => {
+  assert.equal(shouldAutoSaveAyhemMemory("أنا أعمل على مشروع AYHEM وأفضّل واجهة بسيطة وواضحة للهاتف."), true);
+  assert.equal(shouldAutoSaveAyhemMemory("اسمي أيمن وأعمل في المجال الفلاحي منذ سنوات."), true);
+  assert.equal(shouldAutoSaveAyhemMemory("ما اسمي؟"), false);
+  assert.equal(shouldAutoSaveAyhemMemory("كلمة المرور الخاصة بي هي secret-123 وأعمل على المشروع"), false);
+  assert.equal(shouldAutoSaveAyhemMemory("أعاني من مرض مزمن وأريد حفظ هذه المعلومة"), false);
+});
+
+test("automatically writes durable facts to the authenticated cloud memory after a successful answer", async () => {
+  const documentRef = fakeDocument();
+  const saved = [];
+  let askCount = 0;
+  await mountAyhemAIUI({
+    documentRef,
+    clientFactory: () => ({
+      health: async () => ({ ready: true }),
+      ask: async () => { askCount++; return { output: "فهمت تفضيلك." }; },
+      saveMemory: async (content, tags) => { saved.push({ content, tags }); return { id: "cloud-memory-1", content }; },
+    }),
+  });
+  documentRef.elements.aiPrompt.value = "أنا أعمل على مشروع AYHEM وأفضّل واجهة بسيطة وواضحة للهاتف.";
+  await documentRef.elements.aiSendBtn.handlers.click();
+  assert.equal(askCount, 1);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].content, "أنا أعمل على مشروع AYHEM وأفضّل واجهة بسيطة وواضحة للهاتف.");
+  assert.ok(saved[0].tags.includes("automatic-learning"));
 });
 
 test("preserves greeting-only model replies instead of converting them to the composer placeholder", () => {
