@@ -24,8 +24,10 @@ No username, password, PIN, OTP, card number, or account number is needed. Redac
 - No currency conversion; import one currency per dataset.
 - Ambiguous dates default to day/month/year.
 - Duplicate matching is heuristic: date + type + amount (3 decimals) + description + category.
-- Append-only; no account balance reconciliation or reversal matching yet.
-- Browser and mobile acceptance tests are still required before production use.
+- Includes a manual opening/closing balance reconciliation for one account and one currency over a selected date range. The operator must ensure the statement period and imported rows match exactly.
+- First confirmed real import replaces the synthetic demo ledger to prevent mixing demo figures into real account calculations. Later imports append to the current ledger.
+- No multi-account separation, automatic balance feed, reversal matching, or bank identity verification.
+- Browser and mobile acceptance tests are still required before production use. Source syntax and parser logic checks are not a substitute for end-to-end browser/device testing.
 
 ## Normalized CSV example
 ```csv
