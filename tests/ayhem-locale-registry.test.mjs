@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AVAILABLE_LOCALES, LOCALES, getTextDirection, normalizeLocale, resolveLocale } from "../site/i18n/locale-registry.js";
+import { AVAILABLE_LOCALES, LOCALES, getTextDirection, normalizeLocale, resolveLocale } from "../site/i18n/locale-registry.mjs";
 
 test("only reviewed landing-page locales are marked available", () => {
   assert.deepEqual([...AVAILABLE_LOCALES].sort(), ["ar", "en", "fr"]);
