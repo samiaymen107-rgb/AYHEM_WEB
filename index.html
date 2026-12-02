@@ -381,6 +381,9 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 .app.chat-mode .assistant-message.is-streaming{margin-top:clamp(18vh,30vh,32vh);scroll-margin-top:14vh}
 @media(max-height:650px){.app.chat-mode .assistant-message.is-streaming{margin-top:22vh}}
 
+
+/* Keep account deletion controls out of the normal user interface. */
+#accountDeletionSection{display:none!important}
 </style>
 </head>
 <body>
