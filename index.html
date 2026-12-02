@@ -195,8 +195,12 @@ main.app.chat-mode>.workspace>#screen-home{display:none!important}
   </div>
   <section class="chat-composer" aria-label="إرسال رسالة">
     <label class="memory-consent" for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" /> استخدام ذاكرتي في الإجابات <span>اختياري · لهذه الجلسة فقط</span></label>
-    <textarea id="aiPrompt" aria-label="اكتب سؤالك" placeholder="اكتب رسالتك..." maxlength="8000" rows="1"></textarea>
-    <button class="chat-send" id="aiSendBtn" type="button" aria-label="إرسال الرسالة">↑</button>
+    <div class="composer-row">
+      <button class="composer-tool" id="aiAttachBtn" type="button" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو ملف"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+      <textarea id="aiPrompt" aria-label="اكتب سؤالك" placeholder="اكتب رسالتك..." maxlength="8000" rows="1"></textarea>
+      <button class="composer-tool voice-tool" id="aiVoiceBtn" type="button" aria-label="بدء المحادثة الصوتية" title="محادثة صوتية"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
+      <button class="chat-send" id="aiSendBtn" type="button" aria-label="إرسال الرسالة">↑</button>
+    </div>
     <p class="chat-disclaimer">قد يخطئ أيهم. تحقّق من المعلومات المهمة.</p>
   </section>
 </section>
@@ -299,6 +303,7 @@ document.querySelectorAll("[data-chat-go]").forEach(b=>b.addEventListener("click
 
 document.getElementById("dashboardBtn").addEventListener("click",()=>location.href="AYHEM_DASHBOARD.html");
 document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById("aiPrompt");if(input){input.value=button.dataset.prompt||"";input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));}}));
+document.getElementById("aiAttachBtn")?.addEventListener("click",()=>{navigate("memory");window.setTimeout(()=>document.getElementById("ayhemFileInput")?.click(),180);});
 document.getElementById("startBtn").addEventListener("click",async()=>{const b=document.getElementById("startBtn"),v=document.getElementById("view");b.disabled=true;v.textContent="جارٍ فحص وحدات AYHEM...";try{const r=await window.AYHEM_ORCHESTRATOR.start();v.textContent="حالة النظام: "+r.state+" ("+r.ready+"/"+r.total+")";}catch(e){v.textContent="تعذر الفحص: "+(e?.message||e)}finally{navigate("ai");b.disabled=false}});
 // Re-assert the intended initial screen after all navigation handlers are registered.
 navigate("ai");

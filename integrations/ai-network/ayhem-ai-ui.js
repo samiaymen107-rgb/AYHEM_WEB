@@ -248,6 +248,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   let authenticated = false;
   let sending = false;
   let initialized = false;
+  let voiceModeEnabled = false;
+  let speechRecognition = null;
+  const voiceButton = documentRef?.getElementById("aiVoiceBtn");
   let initializationError = null;
   const learning = createAyhemLocalLearningStore();
   let activePrompt = "";
@@ -462,6 +465,15 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       const verification = verifyAyhemAnswer(prompt, result.output);
       const cleanOutput = cleanAyhemReply(result.output) || "تعذّر عرض ردّ المساعد. أعد المحاولة.";
       renderAyhemAssistantMessage(output, cleanOutput, documentRef);
+      if (voiceModeEnabled && documentRef.defaultView?.speechSynthesis && typeof documentRef.defaultView.SpeechSynthesisUtterance === "function") {
+        try {
+          documentRef.defaultView.speechSynthesis.cancel();
+          const utterance = new documentRef.defaultView.SpeechSynthesisUtterance(cleanOutput);
+          utterance.lang = "ar-TN";
+          utterance.onend = () => { if (voiceModeEnabled && speechRecognition && !sending) { try { speechRecognition.start(); } catch {} } };
+          documentRef.defaultView.speechSynthesis.speak(utterance);
+        } catch {}
+      }
       scrollConversationToLatest();
       const providerLabel = result.provider === "groq" ? "Groq" : result.provider === "openai" ? "OpenAI" : "المزوّد";
       const safeMemoryErrorCode = typeof result.memoryReadErrorCode === "string"
@@ -534,6 +546,54 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   resizeComposer();
   if (typeof send.setAttribute === "function") send.setAttribute("aria-label", "إرسال الرسالة");
   send.addEventListener("click", handleSend);
+  const stopVoiceMode = () => {
+    voiceModeEnabled = false;
+    voiceButton?.classList.remove("is-active");
+    voiceButton?.setAttribute("aria-label", "بدء المحادثة الصوتية");
+    voiceButton?.setAttribute("title", "محادثة صوتية");
+    try { speechRecognition?.stop(); } catch {}
+    try { documentRef.defaultView?.speechSynthesis?.cancel(); } catch {}
+  };
+  voiceButton?.addEventListener("click", () => {
+    if (voiceModeEnabled) { stopVoiceMode(); status.textContent = "تم إيقاف المحادثة الصوتية."; return; }
+    const view = documentRef.defaultView;
+    const SpeechRecognition = view?.SpeechRecognition || view?.webkitSpeechRecognition;
+    if (!SpeechRecognition || !view?.speechSynthesis) {
+      status.textContent = "الصوت غير مدعوم في هذا المتصفح. جرّب متصفح Chrome.";
+      return;
+    }
+    try {
+      speechRecognition = new SpeechRecognition();
+      speechRecognition.lang = "ar-TN";
+      speechRecognition.continuous = false;
+      speechRecognition.interimResults = false;
+      speechRecognition.onresult = event => {
+        const transcript = String(event.results?.[0]?.[0]?.transcript || "").trim();
+        if (!transcript) return;
+        input.value = transcript;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        handleSend();
+      };
+      speechRecognition.onerror = event => {
+        status.textContent = event.error === "not-allowed" ? "اسمح للميكروفون من إعدادات المتصفح." : "تعذر التقاط الصوت. حاول مجدداً.";
+        if (event.error === "not-allowed") stopVoiceMode();
+      };
+      speechRecognition.onend = () => {
+        if (voiceModeEnabled && !sending && !view.speechSynthesis?.speaking) {
+          try { speechRecognition.start(); } catch {}
+        }
+      };
+      voiceModeEnabled = true;
+      voiceButton.classList.add("is-active");
+      voiceButton.setAttribute("aria-label", "إيقاف المحادثة الصوتية");
+      voiceButton.setAttribute("title", "إيقاف الصوت");
+      status.textContent = "استمع إليك أيهم… تحدث الآن.";
+      speechRecognition.start();
+    } catch {
+      stopVoiceMode();
+      status.textContent = "تعذر تشغيل الميكروفون. تحقق من إذن الصوت.";
+    }
+  });
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
