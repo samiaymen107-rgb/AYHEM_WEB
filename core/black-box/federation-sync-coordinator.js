@@ -168,7 +168,7 @@ export function createFederationSyncCoordinator({
       incomingById.set(record.id, record);
     }
 
-    let duplicates = 0;
+    let duplicates = incoming.length - incomingById.size;
     const toImport = [];
     for (const [id, record] of incomingById) {
       const existing = existingById.get(id);
