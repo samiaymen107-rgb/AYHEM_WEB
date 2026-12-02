@@ -135,6 +135,10 @@ Deno.serve(async (request: Request) => {
     return response(request, { error: "body_invalid" }, 400);
   }
 
+  if ((input.action === "push" || input.action === "pull") && input.federation_consent !== true) {
+    return response(request, { error: "federation_consent_required" }, 403);
+  }
+
   if (input.action === "push") {
     if (!Array.isArray(input.events) || input.events.length < 1 || input.events.length > MAX_EVENTS) {
       return response(request, { error: "events_batch_invalid", maxEvents: MAX_EVENTS }, 400);
