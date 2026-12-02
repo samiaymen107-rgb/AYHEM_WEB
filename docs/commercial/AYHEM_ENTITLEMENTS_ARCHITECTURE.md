@@ -72,7 +72,7 @@ Do not use user-editable `user_metadata` for authorization. Authorization must b
 
 ## Implementation boundary
 
-The next code PR should first add a pure entitlement policy module and comprehensive tests without wiring it into production. The subsequent database/function PR must be isolated and reviewed. Production deployment is a separate step and requires an explicit deployment decision.
+The current branch now includes a pure fail-closed policy module at `core/billing/entitlements.mjs` and nine unit tests at `tests/ayhem-entitlements.test.mjs`. The module only evaluates a server-loaded, provider-verified purchase record; it does not verify receipts, access the database, or grant production access. The next code PR must implement isolated database/function verification and tests. Production deployment is a separate step and requires an explicit deployment decision.
 
 ## Important
 
