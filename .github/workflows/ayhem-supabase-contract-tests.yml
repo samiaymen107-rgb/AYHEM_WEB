@@ -67,6 +67,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ayhem_contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/private_file_library_postgres.integration.sql
+      - name: Verify AYHEM Finance owner isolation and deduplication
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ayhem_contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/ayhem-finance-postgres.integration.sql
       - name: Verify deleted Auth users cannot reuse unexpired JWTs
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ayhem_contract
