@@ -162,7 +162,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
             short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
             memory_context: memoryContext,
             project_summary_context: projectSummaryContext,
-            local_learning_context: localLearningContext,
+            local_learning_context: allowMemorySharing && typeof localLearningContext === "string" ? localLearningContext : "",
             memory_sharing_consent: allowMemorySharing,
           },
           signal: controller.signal,
