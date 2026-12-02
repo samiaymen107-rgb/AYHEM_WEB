@@ -225,6 +225,14 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
   // Deterministic local replies do not use an external model or provider credits.
   // Keep them available even when the remote-model quota is exhausted.
 
+  // Deterministic local replies do not use a remote model or provider credits.
+  // Keep them available even when the remote-model quota is exhausted.
+  const coreReply = getAyhemCoreReply(message);
+  if (coreReply) {
+    audit({ provider: "ayhem-core", model: "ayhem-deterministic-v1", router_invoked: false, routing_tier: "not_applicable", memory_consent: memorySharingConsent, memory_context_included: false, memory_write_status: "not_performed_by_gateway", outcome: "success" });
+    return respond({ reply: coreReply, provider: "ayhem-core", model: "ayhem-deterministic-v1", router_invoked: false, routing_tier: "not_applicable", memory_context_included: false, memory_write_status: "not_performed_by_gateway" });
+  }
+
   // The RPC receives the caller JWT and a publishable/anon key only; never use a service-role key.
   const quota = await consumeRateLimit(authorization, dependencies);
   if (!quota) {
@@ -241,11 +249,6 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     }, 429, { "Retry-After": String(quota.retryAfter) });
   }
 
-  const coreReply = getAyhemCoreReply(message);
-  if (coreReply) {
-    audit({ provider: "ayhem-core", model: "ayhem-deterministic-v1", router_invoked: false, routing_tier: "not_applicable", memory_consent: memorySharingConsent, memory_context_included: false, memory_write_status: "not_performed_by_gateway", outcome: "success" });
-    return respond({ reply: coreReply, provider: "ayhem-core", model: "ayhem-deterministic-v1", router_invoked: false, routing_tier: "not_applicable", memory_context_included: false, memory_write_status: "not_performed_by_gateway" });
-  }
 
   const groqKey = Deno.env.get("GROQ_API_KEY");
   // Zero-cost policy: Groq is the only permitted remote provider. Never call OpenAI or any paid fallback.
