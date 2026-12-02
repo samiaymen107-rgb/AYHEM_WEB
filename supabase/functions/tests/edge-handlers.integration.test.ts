@@ -106,12 +106,14 @@ Deno.test("AYHEM Edge handlers: authenticated runtime paths with mocked upstream
     globalThis.fetch = async (input) => {
       if (isRateLimitRequest(input)) return allowedQuotaResponse();
       calls++;
-      return Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429 });
+      return Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429, headers: { "Retry-After": "7" } });
     };
     const response = await aiHandler(request("https://local.test/ai", "POST", { message: "quota test" }));
-    equal(response.status, 502, "Groq 429 mapped status");
+    equal(response.status, 429, "Groq 429 remains a retryable rate-limit response");
     const body = await response.json();
     assert(String(body.error).includes("لم يتم التحويل تلقائياً إلى OpenAI"), "Groq 429 must explain no paid fallback");
+    equal(body.retry_after_seconds, 7, "Groq 429 must preserve provider retry-after");
+    equal(response.headers.get("Retry-After"), String(body.retry_after_seconds), "Groq retry header and body must match");
     equal(calls, 1, "429 must not call OpenAI fallback");
   });
 
@@ -191,7 +193,7 @@ Deno.test("AYHEM AI gateway: memory context is ignored without explicit per-requ
   });
 });
 
-Deno.test("AYHEM rate limit: deterministic core replies also consume the authenticated quota", async () => {
+Deno.test("AYHEM rate limit: deterministic core replies bypass remote-model quota", async () => {
   await isolated(async () => {
     let quotaCalls = 0;
     let groqCalls = 0;
@@ -207,7 +209,7 @@ Deno.test("AYHEM rate limit: deterministic core replies also consume the authent
     equal(response.status, 200, "deterministic core response status");
     const body = await response.json();
     equal(body.provider, "ayhem-core", "deterministic core provider");
-    equal(quotaCalls, 1, "deterministic core request must consume quota");
+    equal(quotaCalls, 0, "deterministic core request must not consume remote-model quota");
     equal(groqCalls, 0, "deterministic core response must not call Groq");
   });
 });

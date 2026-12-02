@@ -154,9 +154,11 @@ Deno.test("AYHEM rate-limit migration: private atomic per-user quota contract", 
 });
 
 
-Deno.test("AYHEM rate-limit runtime: every valid request is quota-checked before inference", async () => {
+Deno.test("AYHEM rate-limit runtime: remote inference is quota-checked and deterministic local replies bypass quota", async () => {
   const source = await read("supabase/functions/ayhem-openai-chat/index.ts");
   includes(source, "consumeRateLimit(authorization, dependencies)", "AI handler must consume the per-user quota");
+  includes(source, "const coreReply = getAyhemCoreReply(message)", "Deterministic local replies must be identified before remote quota accounting");
+  assert(source.indexOf("const coreReply = getAyhemCoreReply(message)") < source.indexOf("consumeRateLimit(authorization, dependencies)"), "Local deterministic replies must bypass the remote-model quota");
   includes(source, "/rest/v1/rpc/ayhem_consume_rate_limit", "AI handler must call the dedicated quota RPC");
   includes(source, '"apikey": apiKey', "RPC must use a publishable/anon API key");
   includes(source, '"Authorization": authorization', "RPC must forward the caller JWT");

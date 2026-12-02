@@ -168,7 +168,17 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
           if (context && typeof context.json === "function") {
             try {
               const payload = await context.clone().json();
-              if (typeof payload?.error === "string") throw new Error(payload.error);
+              if (typeof payload?.error === "string") {
+                const retryAfter = Number(payload.retry_after_seconds ?? context.headers?.get?.("Retry-After") ?? 0);
+                const suffix = Number.isFinite(retryAfter) && retryAfter > 0
+                  ? " أعد المحاولة بعد " + Math.ceil(retryAfter) + " ثانية."
+                  : "";
+                const requestError = new Error(payload.error + suffix);
+                if (Number.isFinite(retryAfter) && retryAfter > 0) {
+                  requestError.retryAfterSeconds = Math.min(3600, Math.ceil(retryAfter));
+                }
+                throw requestError;
+              }
             } catch (parseError) {
               if (parseError instanceof Error && parseError.message !== "Unexpected end of JSON input") throw parseError;
             }
@@ -300,6 +310,8 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   let authenticated = false;
   let sending = false;
   let initialized = false;
+  let retryBlockedUntil = 0;
+  let retryTimer = null;
   let voiceModeEnabled = false;
   let speechRecognition = null;
   const voiceButton = documentRef?.getElementById("aiVoiceBtn");
@@ -420,6 +432,12 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     const prompt = typeof input.value === "string" ? input.value.trim() : "";
     if (!prompt) { output.textContent = "اكتب سؤالاً أولاً."; status.textContent = "بانتظار رسالتك."; return; }
     if (sending) return;
+    const retryRemaining = Math.ceil((retryBlockedUntil - Date.now()) / 1000);
+    if (retryRemaining > 0) {
+      output.textContent = "بلغ مزوّد الذكاء حد الاستخدام. انتظر " + retryRemaining + " ثانية قبل إعادة المحاولة.";
+      status.textContent = "إعادة الإرسال متوقفة مؤقتاً لتجنب استهلاك طلبات إضافية.";
+      return;
+    }
     if (initializationError) {
       output.textContent = "تعذر تهيئة خدمة المصادقة: " + initializationError;
       status.textContent = "فشل إعداد اتصال AYHEM/Supabase.";
@@ -520,21 +538,20 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
       const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
+      // Save durable user facts before remote inference so a provider quota/error
+      // cannot discard the user's learning. Memory errors never block chat.
+      if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
+        try {
+          await client.saveMemory("تصحيح المستخدم: " + automaticCorrection + "\nالسياق: " + lastAssistantPrompt, ["user-memory", "automatic-learning", "user-correction"]);
+        } catch { /* keep the answer path available if cloud memory is temporarily offline */ }
+      } else if (shouldAutoSaveAyhemMemory(prompt) && typeof client.saveMemory === "function") {
+        try {
+          await client.saveMemory(prompt, ["user-memory", "automatic-learning", "user-provided-fact"]);
+        } catch { /* keep the answer path available if cloud memory is temporarily offline */ }
+      }
       const result = await client.ask(prompt, reasoningContext, localLearningContext, shortTermContext);
       await showThinkingStage("٣/٥ — تحليل السياق ومراجعة المعلومات المسترجعة…");
       await showThinkingStage("٤/٥ — استشراف المطلوب والتحقق من ملاءمة الرد…");
-      // Persist clear user-provided facts and preferences in the background. Never store every chat turn.
-      if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
-        await showThinkingStage("جارٍ حفظ التصحيح المهم في الذاكرة الخاصة…");
-        try {
-          await client.saveMemory("تصحيح المستخدم: " + automaticCorrection + "\nالسياق: " + lastAssistantPrompt, ["user-memory", "automatic-learning", "user-correction"]);
-        } catch { /* memory failures must never block the answer */ }
-      } else if (shouldAutoSaveAyhemMemory(prompt) && typeof client.saveMemory === "function") {
-        await showThinkingStage("جارٍ حفظ المعلومة المهمة في الذاكرة الخاصة…");
-        try {
-          await client.saveMemory(prompt, ["user-memory", "automatic-learning", "user-provided-fact"]);
-        } catch { /* memory failures must never block the answer */ }
-      }
       await showThinkingStage("٥/٥ — إعداد الإجابة النهائية…");
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = true;
@@ -586,10 +603,23 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       feedbackPanel.hidden = true;
       reasoningPanel.hidden = true;
       output.textContent = String(error?.message || error || "حدث خطأ غير معروف.").slice(0, 500);
-      status.textContent = "فشل طلب AI Gateway. التفاصيل معروضة أدناه.";
+      const retryAfter = Number(error?.retryAfterSeconds);
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        const boundedRetry = Math.min(3600, Math.ceil(retryAfter));
+        retryBlockedUntil = Date.now() + boundedRetry * 1000;
+        if (retryTimer !== null) clearTimeout(retryTimer);
+        send.disabled = true;
+        retryTimer = setTimeout(() => {
+          retryBlockedUntil = 0;
+          retryTimer = null;
+          if (!sending) send.disabled = false;
+          status.textContent = "يمكنك المحاولة مجدداً.";
+        }, boundedRetry * 1000);
+      }
+      status.textContent = "تعذّر إكمال الطلب. راجع الرسالة أعلاه قبل إعادة المحاولة.";
     } finally {
       sending = false;
-      send.disabled = false;
+      send.disabled = Date.now() < retryBlockedUntil;
       scrollConversationToLatest();
     }
   };
