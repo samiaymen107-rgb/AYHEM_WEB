@@ -85,6 +85,24 @@ test("queues only new cloud memories locally and waits for explicit consent", as
   assert.deepEqual(env.counts(), { pushCalls: 0, pullCalls: 0 });
 });
 
+test("automatically pushes a new local memory only after this account opted in", async () => {
+  const env = setup({ consent: true, events: [] });
+  const result = await env.coordinator.queueSavedMemory({
+    content: "A new user fact to preserve",
+    source: "ayhem-explicit-chat-save",
+    tags: ["user-memory"],
+    created_at: "2026-12-02T05:00:00.000Z",
+    metadata: {
+      canonical_id: "local-memory-0002",
+      canonical_created_at: "2026-12-02T05:00:00.000Z",
+      confidence: 1,
+    },
+  });
+  assert.equal(result.queued, true);
+  assert.equal(result.sync, "sent");
+  assert.deepEqual(env.counts(), { pushCalls: 1, pullCalls: 0 });
+});
+
 test("foreground sync imports a validated event and persists its cursor", async () => {
   const env = setup();
   const result = await env.coordinator.syncNow();
