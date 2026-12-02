@@ -2,6 +2,9 @@ name: AYHEM Android Signed Release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - release/com-ayhem-app
 
 permissions:
   contents: read
