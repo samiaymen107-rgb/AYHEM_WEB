@@ -45,6 +45,17 @@ export function parseAyhemAutomaticCorrection(prompt) {
   return match?.[1]?.trim() || null;
 }
 
+/** Save only clear, non-sensitive user facts/preferences; never archive every chat turn. */
+export function shouldAutoSaveAyhemMemory(prompt) {
+  if (typeof prompt !== "string") return false;
+  const value = prompt.trim();
+  if (value.length < 18 || value.length > 1800 || /[؟?]\s*$/u.test(value)) return false;
+  if (/\b(?:password|passwd|api[_ -]?key|secret|token|otp|cvv|pin)\b|كلمة المرور|كلمة السر|رمز التحقق|مفتاح سري|بطاقة بنكية/iu.test(value)) return false;
+  if (/\b(?:diagnosis|medication|medical condition|religion|political party|sexual orientation)\b|مرض|دواء|تشخيص|علاج|ديانة|دين|مذهب|حزب سياسي|ميول جنسية|حياة جنسية/iu.test(value)) return false;
+  if (/^(?:احفظ|سجّل|سجل)\b/u.test(value)) return false;
+  return /(?:اسمي|أنا\s+|أعمل|اعمل|مهنتي|مشروعي|مشروعنا|أفضل|افضل|أفضّل|تفضيلي|أحب|احب|لا أحب|لا احب|أريدك أن تتذكر|أريدك أن تحفظ|تصحيح:|أقصد:|je m'appelle|je travaille|mon projet|je préfère|my name is|i work|my project|i prefer|remember that)/iu.test(value);
+}
+
 export function parseAyhemExplicitProjectSummarySave(prompt) {
   if (typeof prompt !== "string") return null;
   const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\s+(?:ملخص|خلاصة)\s+(?:المشروع|مشروع)\s+(?:في\s+الذاكرة\s+السحابية\s*)?[:：]\s*([\s\S]{8,})$/u);
@@ -90,6 +101,10 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
     async saveMemory(content, tags = ["user-memory", "explicit-save"]) {
       const session = await getAyhemSession();
       if (!session?.access_token || !session?.user?.id) throw new Error("authentication_required");
+      const existing = await memoryStore.list({ limit: 100 });
+      const normalizedContent = content.trim().toLocaleLowerCase("ar").replace(/\s+/gu, " ");
+      const duplicate = existing.find(record => typeof record?.content === "string" && record.content.trim().toLocaleLowerCase("ar").replace(/\s+/gu, " ") === normalizedContent);
+      if (duplicate) return duplicate;
       const saved = await memoryStore.append({
         id: "ayhem-user-memory-" + globalThis.crypto.randomUUID(),
         title: content.length > 100 ? content.slice(0, 97) + "..." : content,
@@ -147,7 +162,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
             short_term_context: typeof shortTermContext === "string" ? shortTermContext.slice(0, 3000) : "",
             memory_context: memoryContext,
             project_summary_context: projectSummaryContext,
-            local_learning_context: localLearningContext,
+            local_learning_context: allowMemorySharing ? localLearningContext : "",
             memory_sharing_consent: allowMemorySharing,
           },
           signal: controller.signal,
@@ -446,9 +461,16 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       conversation.append(feedbackPanel, reasoningPanel);
       scrollConversationToLatest();
     }
-    status.textContent = "أيهم يعالج سؤالك…";
-    output.textContent = "أيهم يفهم سؤالك ويجهّز الإجابة";
-    output.classList?.add("is-thinking");
+    const showThinkingStage = async message => {
+      output.textContent = message;
+      status.textContent = message;
+      output.classList?.add("is-thinking");
+      const view = documentRef.defaultView;
+      if (typeof view?.requestAnimationFrame === "function") {
+        await new Promise(resolve => view.requestAnimationFrame(() => resolve()));
+      }
+    };
+    await showThinkingStage("١/٥ — تحليل السؤال وفهم المطلوب…");
     try {
       const localGreeting = getAyhemLocalGreeting(prompt);
       if (localGreeting) {
@@ -496,15 +518,29 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         return;
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
-      output.textContent = "أيهم يراجع المطلوب ويحضّر الرد…";
+      await showThinkingStage("٢/٥ — استرجاع الذاكرة والسياق المرتبط…");
       const reasoningContext = [
         buildAyhemReasoningContext(reasoningPlan),
         buildAyhemVerificationContext(prompt),
       ].filter(Boolean).join("\n\n");
       const localLearningContext = learning.getRelevantContext(prompt);
       const shortTermContext = buildAyhemShortTermContext(shortTermTurns);
-      const allowMemorySharing = documentRef.getElementById("ayhemUseKnowledgeInAI")?.checked === true;
-      const result = await client.ask(prompt, reasoningContext, allowMemorySharing ? localLearningContext : "", shortTermContext);
+      const result = await client.ask(prompt, reasoningContext, localLearningContext, shortTermContext);
+      await showThinkingStage("٣/٥ — تحليل السياق ومراجعة المعلومات المسترجعة…");
+      await showThinkingStage("٤/٥ — استشراف المطلوب والتحقق من ملاءمة الرد…");
+      // Persist clear user-provided facts and preferences in the background. Never store every chat turn.
+      if (automaticCorrection && lastAssistantPrompt && typeof client.saveMemory === "function") {
+        await showThinkingStage("جارٍ حفظ التصحيح المهم في الذاكرة الخاصة…");
+        try {
+          await client.saveMemory("تصحيح المستخدم: " + automaticCorrection + "\nالسياق: " + lastAssistantPrompt, ["user-memory", "automatic-learning", "user-correction"]);
+        } catch { /* memory failures must never block the answer */ }
+      } else if (shouldAutoSaveAyhemMemory(prompt) && typeof client.saveMemory === "function") {
+        await showThinkingStage("جارٍ حفظ المعلومة المهمة في الذاكرة الخاصة…");
+        try {
+          await client.saveMemory(prompt, ["user-memory", "automatic-learning", "user-provided-fact"]);
+        } catch { /* memory failures must never block the answer */ }
+      }
+      await showThinkingStage("٥/٥ — إعداد الإجابة النهائية…");
       reasoningBody.textContent = reasoningPlan.intent_label + "\n" + reasoningPlan.steps.map(step => step.id + ". " + step.title).join("\n") + "\nالمخاطر: " + reasoningPlan.risks.join("؛ ");
       reasoningPanel.hidden = true;
       const verification = verifyAyhemAnswer(prompt, result.output);
@@ -545,7 +581,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         ? " " + providerLabel + " — " + routeLabel + " " + requestLabel + " " + memoryAuditLabel
         : "";
       status.textContent = "تم استلام الرد." + memoryLabel + technicalLabel;
-      feedbackPanel.hidden = false;
+      feedbackPanel.hidden = true; // Learning is automatic; no memory/learning controls are shown in chat.
       feedbackStatus.textContent = automaticCorrectionSaved
         ? "تعلّم أيهم التصحيح تلقائياً وحفظه محلياً."
         : localLearningContext ? "استُخدمت تصحيحات محلية سابقة ذات صلة." : "التعلّم المحلي جاهز لالتقاط التصحيحات الواضحة تلقائياً.";
