@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "tn.ayhem.ai"
+    namespace = "com.ayhem.ai"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "tn.ayhem.ai"
+        applicationId = "com.ayhem.ai"
         minSdk = 24
         targetSdk = 34
         versionCode = 3
