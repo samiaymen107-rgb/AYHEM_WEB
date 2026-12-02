@@ -303,24 +303,24 @@ test("preserves durable memory even when the remote AI provider fails", async ()
 test("blocks repeated sends during a provider retry-after window", async () => {
   const originalSetTimeout = globalThis.setTimeout;
   const originalClearTimeout = globalThis.clearTimeout;
+  const documentRef = fakeDocument();
+  let askCount = 0;
+  await mountAyhemAIUI({
+    documentRef,
+    clientFactory: () => ({
+      health: async () => ({ ready: true }),
+      ask: async () => {
+        askCount++;
+        const error = new Error("Groq rate limited");
+        error.retryAfterSeconds = 30;
+        throw error;
+      },
+    }),
+  });
   let releaseCooldown;
   globalThis.setTimeout = callback => { releaseCooldown = callback; return 123; };
   globalThis.clearTimeout = () => {};
   try {
-    const documentRef = fakeDocument();
-    let askCount = 0;
-    await mountAyhemAIUI({
-      documentRef,
-      clientFactory: () => ({
-        health: async () => ({ ready: true }),
-        ask: async () => {
-          askCount++;
-          const error = new Error("Groq rate limited");
-          error.retryAfterSeconds = 30;
-          throw error;
-        },
-      }),
-    });
     documentRef.elements.aiPrompt.value = "حلل هذه البيانات";
     await documentRef.elements.aiSendBtn.handlers.click();
     assert.equal(askCount, 1);
@@ -336,6 +336,7 @@ test("blocks repeated sends during a provider retry-after window", async () => {
     globalThis.clearTimeout = originalClearTimeout;
   }
 });
+
 
 test("preserves greeting-only model replies instead of converting them to the composer placeholder", () => {
   const greeting = "مرحباً! كيف يمكنني مساعدتك اليوم؟";
