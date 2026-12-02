@@ -3,6 +3,10 @@
   "appName": "AYHEM",
   "webDir": "www",
   "bundledWebRuntime": false,
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https"
+  },
   "android": {
     "allowMixedContent": false
   }
