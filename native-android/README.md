@@ -3,6 +3,7 @@
 مشروع Android مستقل باستخدام Kotlin وJetpack Compose.
 
 ## إعدادات البناء
+- Application ID / namespace: com.ayhem.ai
 - compileSdk: 34
 - targetSdk: 34
 - minSdk: 24
