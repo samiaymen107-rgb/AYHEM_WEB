@@ -49,7 +49,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .ai-output{flex:1;min-height:48px;overflow:auto;overscroll-behavior:contain;margin:0;padding:12px;border:1px solid var(--line);border-radius:13px;background:#050e1b88;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:.84rem}
 #memoryOutput{flex:1;min-height:40px;overflow:auto}
 #authSignOut{width:100%}
-.bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border:1px solid var(--line);border-radius:18px;background:rgba(5,14,25,.96);backdrop-filter:blur(16px)}
+.bottom-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:6px;border:1px solid var(--line);border-radius:18px;background:rgba(5,14,25,.96);backdrop-filter:blur(16px)}
 .bottom-nav button{min-height:48px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-size:.74rem;font-weight:700}
 .bottom-nav button[aria-current="page"]{background:#d9b66f1c;color:var(--gold)}
 [hidden]{display:none!important}
@@ -338,7 +338,9 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
   .app.chat-mode .welcome-prompts button,.app.chat-mode .composer-tool,.app.chat-mode .chat-send{transition:none}
 }
 
-/* Chat-first product surface: hide the promotional launcher and keep navigation in the chat menu. */
+/* Chat-first product surface: only conversation and account are user-facing. */
+#screen-memory{display:none!important}
+#screen-memory.active{display:none!important}
 #screen-home{display:none!important}
 .app.chat-mode #screen-home{display:none!important}
 /* Keep technical memory diagnostics and OCR configuration out of the way until requested. */
@@ -372,7 +374,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 </div>
 </section>
 <section class="screen chat-screen active" id="screen-ai" aria-label="محادثة أيهم">
-  <div class="chat-top"><div><strong>أيهم</strong><small id="aiConnectionStatus" role="status" aria-live="polite">جارٍ تهيئة الاتصال...</small></div><span class="chat-mark" aria-hidden="true">A</span><button class="chat-menu" id="chatMenuBtn" type="button" aria-label="فتح سجل المحادثة والتنقل" aria-expanded="false">☰</button></div><div class="chat-drawer-backdrop" id="chatDrawerBackdrop" hidden></div><aside class="chat-drawer" id="chatDrawer" aria-label="سجل المحادثة والتنقل" aria-hidden="true"><div class="chat-drawer-head"><strong>القائمة</strong><button id="chatDrawerClose" type="button" aria-label="إغلاق القائمة">×</button></div><button type="button" id="chatHistoryTop">سجل المحادثة الحالية</button><button type="button" data-chat-go="memory">الذاكرة السحابية</button><button type="button" data-chat-go="account">الحساب</button></aside>
+  <div class="chat-top"><div><strong>أيهم</strong><small id="aiConnectionStatus" role="status" aria-live="polite">جارٍ تهيئة الاتصال...</small></div><span class="chat-mark" aria-hidden="true">A</span><button class="chat-menu" id="chatMenuBtn" type="button" aria-label="فتح الحساب" title="الحساب">♙</button></div>
   <div id="aiConversation" class="chat-history" aria-live="polite">
     <div class="welcome-card" id="ayhemWelcome">
       <div class="welcome-orb"><span class="welcome-ar">أيهم</span><span class="welcome-en">AYHEM</span><span class="welcome-signal"></span></div>
@@ -384,6 +386,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
       </div>
     </div>
     <div id="aiOutput" class="assistant-message" role="status"></div>
+    <div id="aiAttachmentStatus" class="ai-status" role="status" aria-live="polite"></div>
   </div>
   <section class="chat-composer" aria-label="إرسال رسالة">
     <label class="memory-consent" for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" /> استخدام ذاكرتي في الإجابات <span>اختياري · لهذه الجلسة فقط</span></label>
@@ -434,7 +437,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
         <div id="ayhemFileList" class="ayhem-file-list" aria-live="polite"></div>
       </section>
     </section></div></section>
-<section class="screen" id="screen-account"><div class="screen-card"><div class="screen-heading"><h2>حساب AYHEM</h2><button class="back" data-go="home">الرئيسية</button></div><section class="panel auth-panel" aria-labelledby="authTitle">
+<section class="screen" id="screen-account"><div class="screen-card"><div class="screen-heading"><h2>حساب AYHEM</h2><button class="back" data-go="ai">المحادثة</button></div><section class="panel auth-panel" aria-labelledby="authTitle">
       <h2 id="authTitle">تسجيل الدخول إلى AYHEM / Supabase Auth</h2>
       <p id="authStatus" class="ai-status" role="status" aria-live="polite">جارٍ تهيئة تسجيل الدخول...</p>
       <form id="authForm">
@@ -471,7 +474,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
     </section></div></section>
 </div>
 <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-<button data-go="ai">أيهم AI</button><button data-go="memory">الذاكرة</button><button data-go="account">الحساب</button>
+<button data-go="ai">المحادثة</button><button data-go="account">الحساب</button>
 </nav>
 </main>
 <script>
@@ -490,23 +493,15 @@ const screens=[...document.querySelectorAll(".screen")];
   viewport?.addEventListener("scroll",update,{passive:true});
   window.addEventListener("resize",update,{passive:true});
 })();
-function navigate(name){if(name==="home")name="ai";document.querySelector(".app")?.classList.toggle("chat-mode",name==="ai");screens.forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&b.closest(".bottom-nav")){if(b.dataset.go===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});}
+function navigate(name){if(name==="home"||name==="memory")name="ai";document.querySelector(".app")?.classList.toggle("chat-mode",name==="ai");screens.forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));document.querySelectorAll("[data-go]").forEach(b=>{if(b.tagName==="BUTTON"&&b.closest(".bottom-nav")){if(b.dataset.go===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)navigate(b.dataset.go)});
-const chatMenu=document.getElementById("chatMenuBtn"),chatDrawer=document.getElementById("chatDrawer"),chatBackdrop=document.getElementById("chatDrawerBackdrop");
-function setChatDrawer(open){chatDrawer?.setAttribute("aria-hidden",String(!open));if(chatDrawer)chatDrawer.hidden=!open;if(chatBackdrop)chatBackdrop.hidden=!open;chatMenu?.setAttribute("aria-expanded",String(open));}
-const desktopChatLayout=window.matchMedia("(min-width: 900px)");
-function syncChatDrawerLayout(){setChatDrawer(desktopChatLayout.matches);}
-syncChatDrawerLayout();
-desktopChatLayout.addEventListener?.("change",syncChatDrawerLayout);
-chatMenu?.addEventListener("click",()=>setChatDrawer(chatDrawer?.getAttribute("aria-hidden")!=="false"));
-document.getElementById("chatDrawerClose")?.addEventListener("click",()=>setChatDrawer(false));
-chatBackdrop?.addEventListener("click",()=>setChatDrawer(false));
-document.getElementById("chatHistoryTop")?.addEventListener("click",()=>{setChatDrawer(false);document.getElementById("aiConversation")?.scrollTo({top:0,behavior:"smooth"});});
-document.querySelectorAll("[data-chat-go]").forEach(b=>b.addEventListener("click",()=>{setChatDrawer(false);navigate(b.dataset.chatGo);}));
+const chatMenu=document.getElementById("chatMenuBtn");
+chatMenu?.addEventListener("click",()=>navigate("account"));
 
 document.getElementById("dashboardBtn").addEventListener("click",()=>location.href="AYHEM_DASHBOARD.html");
 document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById("aiPrompt");if(input){input.value=button.dataset.prompt||"";input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));}}));
-document.getElementById("aiAttachBtn")?.addEventListener("click",()=>{navigate("memory");window.setTimeout(()=>document.getElementById("ayhemFileInput")?.click(),180);});
+document.getElementById("aiAttachBtn")?.addEventListener("click",()=>document.getElementById("ayhemFileInput")?.click());
+document.getElementById("ayhemFileInput")?.addEventListener("change",()=>{const files=document.getElementById("ayhemFileInput")?.files;if(files?.length){const status=document.getElementById("aiAttachmentStatus");if(status)status.textContent="جارٍ رفع "+files.length+" ملف إلى مكتبتك الخاصة...";document.getElementById("ayhemFileUpload")?.click();}});
 document.getElementById("startBtn").addEventListener("click",async()=>{const b=document.getElementById("startBtn"),v=document.getElementById("view");b.disabled=true;v.textContent="جارٍ فحص وحدات AYHEM...";try{const r=await window.AYHEM_ORCHESTRATOR.start();v.textContent="حالة النظام: "+r.state+" ("+r.ready+"/"+r.total+")";}catch(e){v.textContent="تعذر الفحص: "+(e?.message||e)}finally{navigate("ai");b.disabled=false}});
 // Re-assert the intended initial screen after all navigation handlers are registered.
 navigate("ai");
