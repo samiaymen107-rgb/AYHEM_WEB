@@ -376,6 +376,11 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
   .app.chat-mode .chat-mark{flex-basis:44px;width:44px;height:44px;border-radius:14px;font-size:1.35rem}
 }
 
+
+/* Replies begin around the middle of the phone, then move upward as new text streams in. */
+.app.chat-mode .assistant-message.is-streaming{margin-top:clamp(18vh,30vh,32vh);scroll-margin-top:14vh}
+@media(max-height:650px){.app.chat-mode .assistant-message.is-streaming{margin-top:22vh}}
+
 </style>
 </head>
 <body>

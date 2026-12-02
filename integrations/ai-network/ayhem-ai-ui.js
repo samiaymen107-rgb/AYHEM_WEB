@@ -236,15 +236,26 @@ function renderAyhemAssistantMessage(target, content, documentRef) {
   }
   flushParagraph(); if (code) addBlock(code);
 
+  // Clear all reply text first so the message grows naturally from its starting point.
+  const originalText = new Map();
+  for (const block of animatedBlocks) {
+    const walker = documentRef.createTreeWalker(block, 4);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      originalText.set(node, node.textContent || "");
+      node.textContent = "";
+    }
+  }
+  target.classList?.add("is-streaming");
   const revealBlock = async (block) => {
     const walker = documentRef.createTreeWalker(block, 4);
     const textNodes = [];
     while (walker.nextNode()) textNodes.push(walker.currentNode);
     for (const node of textNodes) {
-      const fullText = node.textContent || "";
-      node.textContent = "";
+      const fullText = originalText.get(node) || "";
       for (let i = 0; i < fullText.length; i++) {
         node.textContent += fullText[i];
+        if (i % 6 === 0) block.scrollIntoView?.({ block: "end", behavior: "auto" });
         if (i < fullText.length - 1) await new Promise(resolve => setTimeout(resolve, 14));
       }
     }
@@ -252,6 +263,8 @@ function renderAyhemAssistantMessage(target, content, documentRef) {
   };
   (async () => {
     for (const block of animatedBlocks) await revealBlock(block);
+    target.classList?.remove("is-streaming");
+    target.scrollIntoView?.({ block: "end", behavior: "smooth" });
     const actions = documentRef.createElement("div"); actions.className = "ai-message-actions";
     const copy = documentRef.createElement("button"); copy.type = "button";
     copy.className = "ai-copy-button"; copy.textContent = "نسخ الرد";
