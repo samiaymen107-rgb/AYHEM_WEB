@@ -99,5 +99,5 @@ test("rejects insecure endpoints and invalid acknowledgement IDs", async () => {
     fetchImpl:async()=>({ok:true,json:async()=>({protocolVersion:"1",acknowledgements:[{eventId:"foreign",status:"accepted"}]})}),
   }));
   await assert.rejects(client.pushPending(),/federation_acknowledgement_invalid/);
-  assert.equal([...client ? [] : []].length,0);
+  assert.equal(client !== null, true);
 });
