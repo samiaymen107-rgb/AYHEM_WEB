@@ -13,6 +13,7 @@ function withTimeout(promise, label, ms = 10000) {
 
 import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext, buildAyhemShortTermContext } from "./ayhem-memory-context.js";
 import { createAyhemLocalLearningStore } from "./ayhem-local-learning.js";
+import { queueAyhemFederationMemory, listLocalAyhemFederationMemory } from "../supabase/ayhem-federation-sync.js?v=20261202-federation1";
 import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "./ayhem-reasoning-core.js";
 import { buildAyhemVerificationContext, verifyAyhemAnswer } from "./ayhem-verification-core.js";
 export { buildRelevantMemoryContext } from "./ayhem-memory-context.js";
@@ -115,7 +116,16 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         tags: Array.isArray(tags) ? tags.filter(tag => typeof tag === "string").slice(0, 8) : ["user-memory", "explicit-save"],
         confidence: 1,
       });
-      return saved;
+      let federationSync = { status: "not_queued" };
+      try {
+        const queued = await queueAyhemFederationMemory(saved);
+        federationSync = { status: queued.sync || "queued" };
+      } catch {
+        // The account cloud-memory append already succeeded; federation queue
+        // errors must never roll back or hide that durable memory record.
+        federationSync = { status: "local_queue_unavailable" };
+      }
+      return Object.freeze({ ...saved, federationSync });
     },
     async ask(prompt, reasoningContext = "", localLearningContext = "", shortTermContext = "") {
       const session = await getAyhemSession();
@@ -134,8 +144,37 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         const allowMemorySharing = true;
         try {
           const records = await memoryStore.list({ limit: 100 });
-          memoryContext = buildRelevantMemoryContext(prompt, records);
-          projectSummaryContext = buildAyhemProjectSummaryContext(records);
+          let localRecords = [];
+          try {
+            localRecords = await listLocalAyhemFederationMemory();
+          } catch {
+            // Cloud memory remains available if this device cannot open its local federation store.
+          }
+          const knownContent = new Set(records.map(record =>
+            typeof record?.content === "string"
+              ? record.content.trim().toLocaleLowerCase("ar").replace(/\s+/gu, " ")
+              : ""
+          ));
+          const localContextRecords = localRecords
+            .filter(record => typeof record?.content === "string")
+            .map(record => ({
+              id: record.id,
+              title: record.content.slice(0, 100),
+              content: record.content,
+              source: record.source,
+              evidence_level: record.status,
+              created_at: record.createdAt,
+              tags: record.tags,
+            }))
+            .filter(record => {
+              const normalized = record.content.trim().toLocaleLowerCase("ar").replace(/\s+/gu, " ");
+              if (knownContent.has(normalized)) return false;
+              knownContent.add(normalized);
+              return true;
+            });
+          const combinedRecords = [...records, ...localContextRecords];
+          memoryContext = buildRelevantMemoryContext(prompt, combinedRecords);
+          projectSummaryContext = buildAyhemProjectSummaryContext(combinedRecords);
           memoryRecordsUsed = memoryContext
             ? memoryContext.split("[سجل ذاكرة مرجعي]").length - 1
             : 0;
