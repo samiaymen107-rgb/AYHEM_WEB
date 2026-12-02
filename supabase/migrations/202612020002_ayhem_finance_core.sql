@@ -47,45 +47,96 @@ alter table public.ayhem_finance_transactions enable row level security;
 alter table public.ayhem_finance_import_batches enable row level security;
 
 drop policy if exists ayhem_finance_transactions_select_own on public.ayhem_finance_transactions;
-create policy ayhem_finance_transactions_select_own
-  on public.ayhem_finance_transactions for select to authenticated
-  using ((select auth.uid()) = owner_id);
+create policy ayhem_finance_transactions_select_own on public.ayhem_finance_transactions
+  for select to authenticated using ((select auth.uid()) = owner_id);
 drop policy if exists ayhem_finance_transactions_insert_own on public.ayhem_finance_transactions;
-create policy ayhem_finance_transactions_insert_own
-  on public.ayhem_finance_transactions for insert to authenticated
-  with check ((select auth.uid()) = owner_id);
+create policy ayhem_finance_transactions_insert_own on public.ayhem_finance_transactions
+  for insert to authenticated with check ((select auth.uid()) = owner_id);
 drop policy if exists ayhem_finance_transactions_update_own on public.ayhem_finance_transactions;
-create policy ayhem_finance_transactions_update_own
-  on public.ayhem_finance_transactions for update to authenticated
-  using ((select auth.uid()) = owner_id)
+create policy ayhem_finance_transactions_update_own on public.ayhem_finance_transactions
+  for update to authenticated using ((select auth.uid()) = owner_id)
   with check ((select auth.uid()) = owner_id);
 drop policy if exists ayhem_finance_transactions_delete_own on public.ayhem_finance_transactions;
-create policy ayhem_finance_transactions_delete_own
-  on public.ayhem_finance_transactions for delete to authenticated
-  using ((select auth.uid()) = owner_id);
+create policy ayhem_finance_transactions_delete_own on public.ayhem_finance_transactions
+  for delete to authenticated using ((select auth.uid()) = owner_id);
 
 drop policy if exists ayhem_finance_import_batches_select_own on public.ayhem_finance_import_batches;
-create policy ayhem_finance_import_batches_select_own
-  on public.ayhem_finance_import_batches for select to authenticated
-  using ((select auth.uid()) = owner_id);
+create policy ayhem_finance_import_batches_select_own on public.ayhem_finance_import_batches
+  for select to authenticated using ((select auth.uid()) = owner_id);
 drop policy if exists ayhem_finance_import_batches_insert_own on public.ayhem_finance_import_batches;
-create policy ayhem_finance_import_batches_insert_own
-  on public.ayhem_finance_import_batches for insert to authenticated
-  with check ((select auth.uid()) = owner_id);
+create policy ayhem_finance_import_batches_insert_own on public.ayhem_finance_import_batches
+  for insert to authenticated with check ((select auth.uid()) = owner_id);
 drop policy if exists ayhem_finance_import_batches_update_own on public.ayhem_finance_import_batches;
-create policy ayhem_finance_import_batches_update_own
-  on public.ayhem_finance_import_batches for update to authenticated
-  using ((select auth.uid()) = owner_id)
+create policy ayhem_finance_import_batches_update_own on public.ayhem_finance_import_batches
+  for update to authenticated using ((select auth.uid()) = owner_id)
   with check ((select auth.uid()) = owner_id);
 drop policy if exists ayhem_finance_import_batches_delete_own on public.ayhem_finance_import_batches;
-create policy ayhem_finance_import_batches_delete_own
-  on public.ayhem_finance_import_batches for delete to authenticated
-  using ((select auth.uid()) = owner_id);
+create policy ayhem_finance_import_batches_delete_own on public.ayhem_finance_import_batches
+  for delete to authenticated using ((select auth.uid()) = owner_id);
 
 revoke all on public.ayhem_finance_transactions from anon;
 revoke all on public.ayhem_finance_import_batches from anon;
 grant select, insert, update, delete on public.ayhem_finance_transactions to authenticated;
 grant select, insert, update, delete on public.ayhem_finance_import_batches to authenticated;
+
+-- Atomic import: rows and batch state commit together or not at all.
+create or replace function public.ayhem_confirm_finance_import(p_batch_id uuid, p_rows jsonb)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_batch public.ayhem_finance_import_batches%rowtype;
+  v_count integer;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'authentication required' using errcode = '28000';
+  end if;
+  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) < 1
+     or jsonb_array_length(p_rows) > 1000 then
+    raise exception 'invalid import rows' using errcode = '22023';
+  end if;
+
+  select * into v_batch
+  from public.ayhem_finance_import_batches
+  where id = p_batch_id and owner_id = (select auth.uid())
+  for update;
+
+  if not found or v_batch.status <> 'pending'
+     or v_batch.total_items <> jsonb_array_length(p_rows) then
+    raise exception 'import batch is not pending or row count differs' using errcode = '22023';
+  end if;
+
+  insert into public.ayhem_finance_transactions
+    (import_batch_id, transaction_date, description, transaction_type, category,
+     amount, currency, account_label, source_type, external_reference, dedupe_key, notes)
+  select p_batch_id, r.transaction_date, r.description, r.transaction_type,
+         coalesce(nullif(r.category,''),'other'), r.amount,
+         coalesce(nullif(r.currency,''),'TND'), r.account_label,
+         coalesce(nullif(r.source_type,''),v_batch.source_type),
+         r.external_reference, r.dedupe_key, r.notes
+  from jsonb_to_recordset(p_rows) as r(
+    transaction_date date, description text, transaction_type text, category text,
+    amount numeric, currency text, account_label text, source_type text,
+    external_reference text, dedupe_key text, notes text
+  );
+
+  get diagnostics v_count = row_count;
+  update public.ayhem_finance_import_batches
+  set status = 'imported', imported_items = v_count, failed_items = 0,
+      reviewed_at = now()
+  where id = p_batch_id and owner_id = (select auth.uid()) and status = 'pending';
+
+  if not found then
+    raise exception 'import batch state changed' using errcode = '40001';
+  end if;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.ayhem_confirm_finance_import(uuid,jsonb) from public, anon;
+grant execute on function public.ayhem_confirm_finance_import(uuid,jsonb) to authenticated;
 
 comment on table public.ayhem_finance_transactions is
   'User-owned financial records for AYHEM Banking Intelligence; not a bank feed. Never store credentials, card data, or full account numbers.';
