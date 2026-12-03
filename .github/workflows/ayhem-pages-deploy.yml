@@ -39,6 +39,7 @@ jobs:
             --exclude='node_modules/' \
             ./ _site/app/
           cp site/index.html _site/index.html
+          cp privacy.html _site/privacy.html
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
