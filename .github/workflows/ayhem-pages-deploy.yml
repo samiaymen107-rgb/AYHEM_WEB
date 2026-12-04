@@ -30,7 +30,7 @@ jobs:
 
       - name: Prepare public website and keep the app available
         run: |
-          mkdir -p _site/app
+          mkdir -p _site/app _site/en _site/fr
           rsync -a \
             --exclude='.git/' \
             --exclude='.github/' \
@@ -39,6 +39,8 @@ jobs:
             --exclude='node_modules/' \
             ./ _site/app/
           cp site/index.html _site/index.html
+          cp site/en/index.html _site/en/index.html
+          cp site/fr/index.html _site/fr/index.html
           cp privacy.html _site/privacy.html
           touch _site/.nojekyll
 
