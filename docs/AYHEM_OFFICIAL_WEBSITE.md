@@ -1,18 +1,21 @@
 # AYHEM Official Website
 
 ## Purpose
-A separate Arabic RTL public landing page for AYHEM, located at `site/index.html`. It is intentionally separate from the existing authenticated application entry point at the repository root (`index.html`).
+A multilingual public landing page, separate from the existing application entry point:
+- Arabic RTL: `site/index.html` → public root `/`
+- English LTR: `site/en/index.html` → public route `/en/`
+- French LTR: `site/fr/index.html` → public route `/fr/`
 
 ## Current behavior
-- Introduces AYHEM and describes current product areas without claiming unverified capabilities.
-- Links to the existing app and the current privacy, terms, and support pages.
-- Describes Free as the current free direction and Plus as planned.
-- Explicitly states that checkout, subscriptions, and paid features are not activated.
+- Presents AYHEM in Arabic, English and French with consistent product positioning.
+- Links each language version to the existing app and its privacy, terms and support pages.
+- Describes the initial free-use phase; Plus remains planned.
+- Explicitly states that purchases and subscriptions are not enabled.
 - Does not offer an APK download until a signed and tested release exists.
-- Uses inline CSS and a tiny inline year label; no external runtime scripts, payment SDKs, analytics, or tracking pixels.
+- Uses inline CSS and a small inline year label; no external runtime scripts, payment SDKs, analytics or tracking pixels.
 
-## Preview path
-When the repository is hosted with its root preserved, the page path is `/site/`. The existing root application remains at `/`. This change does not configure GitHub Pages, custom domains, DNS, hosting, or production deployment.
+## Deployment
+The GitHub Pages workflow publishes the three landing pages at `/`, `/en/` and `/fr/`, while preserving the existing app at `/app/`. The source app entry point is not replaced.
 
 ## Validation
 Run:
@@ -22,8 +25,7 @@ node --test tests/ayhem-official-site.test.mjs
 
 ## Release gates
 Before public promotion:
-1. Select and configure a hosting target without replacing the existing app entry point.
-2. Test all relative links and the page on real mobile browsers.
-3. Confirm legal/contact details and commercial terms.
-4. Publish a signed, tested Android release before adding a download link.
-5. Enable payment only after provider eligibility, identity verification, terms, refund process, and explicit user consent are ready.
+1. Verify all language routes and relative links on desktop and mobile.
+2. Review translated legal pages separately before representing them as localized legal terms.
+3. Publish a signed, tested Android release before adding a download link.
+4. Keep payments and subscriptions disabled until separately approved and ready.
