@@ -16,7 +16,7 @@
 - حذف المستخدم لمنشوراته الخاصة.
 
 ## قاعدة البيانات
-Migration: `supabase/migrations/202612050001_ayhem_social_core_v1.sql`
+Migration: `supabase/migrations/20261205013221_ayhem_social_core_v1.sql`
 
 الجداول المضافة:
 `social_profiles`, `social_posts`, `social_follows`, `social_comments`, `social_reactions`, `social_saved_posts`.
