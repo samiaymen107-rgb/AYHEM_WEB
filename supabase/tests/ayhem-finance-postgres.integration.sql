@@ -95,7 +95,7 @@ RESET ROLE;
 
 -- Confirmed imports use one transaction: a valid import changes both rows and batch state.
 SET ROLE authenticated;
-DO $
+DO $$
 DECLARE
   batch_id uuid;
   imported_count integer;
@@ -112,7 +112,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.ayhem_finance_transactions WHERE import_batch_id=batch_id) THEN
     RAISE EXCEPTION 'atomic import transaction row missing';
   END IF;
-END $;
+END $$;
 RESET ROLE;
 
 SELECT 'AYHEM Finance RLS, owner-spoofing, dedupe, and atomic-import integration checks passed' AS result;
