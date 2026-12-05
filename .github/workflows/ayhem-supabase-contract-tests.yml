@@ -70,6 +70,7 @@ jobs:
       - name: Verify AYHEM Finance owner isolation and deduplication (isolated database)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ayhem_contract
+          PGPASSWORD: postgres
         run: |
           set -euo pipefail
           createdb -h localhost -U postgres -O postgres ayhem_finance_contract
