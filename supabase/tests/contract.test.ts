@@ -287,7 +287,7 @@ Deno.test("AYHEM private knowledge: AI sharing stays disabled by default while p
   includes(ai, "memory_sharing_consent: allowMemorySharing,", "The gateway must receive the closed consent state");
   includes(html, 'id="ayhemUseKnowledgeInAI"', "The chat UI must expose an explicit per-user memory-sharing consent toggle");
   includes(ai, 'getElementById("ayhemUseKnowledgeInAI")', "The visible consent toggle must control per-account sharing");
-  includes(ai, 'localStorage?.setItem(', "The user's consent choice must be persisted locally");
+  includes(ai, 'storage.setItem(', "The user's consent choice must be persisted locally");
   assert(!ai.includes('startsWith("ayhem-private-file-library")'), "Private memory classes remain available to the account memory bank");
 });
 
