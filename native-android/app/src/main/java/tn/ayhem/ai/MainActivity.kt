@@ -107,7 +107,9 @@ private object SecureTokenStore {
             val payload = String(cipher.doFinal(data), StandardCharsets.UTF_8)
             val json = JSONObject(payload)
             if (!json.has("refresh_token")) return null
-            CloudSession(json.getString("access_token"), json.getString("refresh_token"), json.optLong("expires_at", 0L), json.optString("user_id"))
+            val accessToken = json.getString("access_token")
+            val userId = json.optString("user_id").ifBlank { jwtSubject(accessToken) }
+            CloudSession(accessToken, json.getString("refresh_token"), json.optLong("expires_at", 0L), userId)
         } catch (_: Exception) { null }
     }
 
@@ -118,6 +120,12 @@ private object SecureTokenStore {
 
 private data class MemoryItem(val id: String, val title: String, val content: String, val category: String)
 private data class CloudSession(val accessToken: String, val refreshToken: String, val expiresAt: Long, val userId: String)
+
+private fun jwtSubject(token: String): String = runCatching {
+    val payload = token.split(".").getOrNull(1) ?: return@runCatching ""
+    val decoded = android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+    JSONObject(String(decoded, StandardCharsets.UTF_8)).optString("sub")
+}.getOrDefault("")
 private class CloudHttpException(val status: Int, message: String) : IllegalStateException(message)
 
 private object AyhemCloud {
@@ -168,12 +176,7 @@ private object AyhemCloud {
         val expiresIn = result.optLong("expires_in", 3600L)
         val expiresAt = result.optLong("expires_at", System.currentTimeMillis() / 1000L + expiresIn)
         val accessToken = result.getString("access_token")
-        val userId = result.optJSONObject("user")?.optString("id")?.takeIf { it.isNotBlank() }
-            ?: runCatching {
-                val payload = accessToken.split(".").getOrNull(1) ?: return@runCatching ""
-                val decoded = android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
-                JSONObject(String(decoded, StandardCharsets.UTF_8)).optString("sub")
-            }.getOrDefault("")
+        val userId = result.optJSONObject("user")?.optString("id")?.takeIf { it.isNotBlank() } ?: jwtSubject(accessToken)
         return CloudSession(
             accessToken,
             result.getString("refresh_token"),
@@ -318,7 +321,11 @@ private fun MainShell(context: Context) {
                             SecureTokenStore.save(context, active)
                         }
                         val memoryContext = if (allowMemorySharing) {
-                            memories.take(50).joinToString("\n\n") {
+                            val terms = question.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 }.toSet()
+                            memories.filter { item ->
+                                val searchable = (item.title + " " + item.content + " " + item.category).lowercase()
+                                terms.any { term -> searchable.contains(term) }
+                            }.take(10).joinToString("\n\n") {
                                 "العنوان: ${it.title}\nالتصنيف: ${it.category}\nالمحتوى: ${it.content}"
                             }.take(10000)
                         } else ""
