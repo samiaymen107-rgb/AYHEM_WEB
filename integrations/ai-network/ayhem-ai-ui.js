@@ -18,6 +18,13 @@ import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "./ayhem-re
 import { buildAyhemVerificationContext, verifyAyhemAnswer } from "./ayhem-verification-core.js";
 export { buildRelevantMemoryContext } from "./ayhem-memory-context.js";
 
+function isAyhemMemorySharingEnabled(userId) {
+  if (typeof userId !== "string" || !userId) return false;
+  try {
+    return globalThis.localStorage?.getItem("ayhem_ai_memory_consent:" + userId) === "true";
+  } catch { return false; }
+}
+
 export function cleanAyhemReply(value) {
   const text = typeof value === "string" ? value : "";
   const cleaned = text.replace(/^\s*(?:مرحبًا|مرحباً|مرحبا)[!！،,.\s]*(?:كيف يمكنني مساعدتك اليوم؟|كيف أستطيع مساعدتك اليوم؟)[!！،,.\s]*/u, "").trim();
@@ -138,9 +145,8 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
         let projectSummaryContext = "";
         let memoryReadError = false;
         let memoryReadErrorCode = "";
-        // Private memory remains stored and owner-scoped. Sharing with the
-        // external AI provider stays disabled until explicit user consent.
-        const allowMemorySharing = false;
+        // Consent is stored per authenticated account on this device; absence fails closed.
+        const allowMemorySharing = isAyhemMemorySharingEnabled(session.user.id);
         try {
           const records = await memoryStore.list({ limit: 100 });
           let localRecords = [];
@@ -353,6 +359,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
   let voiceModeEnabled = false;
   let speechRecognition = null;
   const voiceButton = documentRef?.getElementById("aiVoiceBtn");
+  const memoryConsentToggle = documentRef?.getElementById("ayhemUseKnowledgeInAI");
   let initializationError = null;
   const learning = createAyhemLocalLearningStore();
   let activePrompt = "";
@@ -455,6 +462,10 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     if (nextUserId !== activeMemoryUserId) shortTermTurns.length = 0;
     activeMemoryUserId = nextUserId;
     authenticated = Boolean(signedIn);
+    if (memoryConsentToggle) {
+      memoryConsentToggle.checked = isAyhemMemorySharingEnabled(nextUserId);
+      memoryConsentToggle.disabled = !nextUserId;
+    }
     send.disabled = sending;
     status.textContent = authenticated ? "متصل" : "سجّل الدخول للبدء";
     // Auth refresh events can arrive after a reply. Never replace a chat
@@ -465,6 +476,23 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       output.textContent = "";
     }
   };
+
+  memoryConsentToggle?.addEventListener("change", () => {
+    if (!activeMemoryUserId) {
+      memoryConsentToggle.checked = false;
+      memoryConsentToggle.disabled = true;
+      return;
+    }
+    try {
+      globalThis.localStorage?.setItem(
+        "ayhem_ai_memory_consent:" + activeMemoryUserId,
+        memoryConsentToggle.checked ? "true" : "false",
+      );
+    } catch {
+      memoryConsentToggle.checked = false;
+      output.textContent = "تعذر حفظ إعداد الموافقة محلياً؛ بقيت مشاركة الذاكرة متوقفة.";
+    }
+  });
 
   const handleSend = async () => {
     const prompt = typeof input.value === "string" ? input.value.trim() : "";
