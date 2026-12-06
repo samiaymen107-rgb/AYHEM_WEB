@@ -322,6 +322,8 @@ Deno.test("AYHEM native Android: provider memory sharing is disabled by default 
   includes(source, '"memory_sharing_consent:$userId"', "Android must persist sharing consent per account");
   includes(source, "if (allowMemorySharing)", "Android must attach memory context only when sharing is explicitly enabled");
   includes(source, '.put("memory_sharing_consent", memorySharingConsent)', "Android must pass explicit consent to the server gateway");
+  includes(source, "memories.filter { item ->", "Android must select relevant memories rather than sending the whole account memory bank");
+  includes(source, "}.take(10).joinToString", "Android memory context must be bounded to ten relevant records");
   includes(source, "Switch(checked = enabled, onCheckedChange = onChange, enabled = isSignedIn)", "Android must expose an explicit account-level consent switch");
   includes(source, "MemorySharingSettingsScreen(", "Android settings must explain the external provider data sharing");
   includes(source, "pendingDeleteId?.let", "Android deletion must be gated by a confirmation dialog");
