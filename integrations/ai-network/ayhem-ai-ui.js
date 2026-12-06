@@ -484,7 +484,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       return;
     }
     try {
-      globalThis.localStorage?.setItem(
+      const storage = globalThis.localStorage;
+      if (!storage) throw new Error("local_storage_unavailable");
+      storage.setItem(
         "ayhem_ai_memory_consent:" + activeMemoryUserId,
         memoryConsentToggle.checked ? "true" : "false",
       );
