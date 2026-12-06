@@ -85,6 +85,7 @@ private object SecureTokenStore {
             .put("access_token", session.accessToken)
             .put("refresh_token", session.refreshToken)
             .put("expires_at", session.expiresAt)
+            .put("user_id", session.userId)
             .toString()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key(context))
@@ -106,7 +107,7 @@ private object SecureTokenStore {
             val payload = String(cipher.doFinal(data), StandardCharsets.UTF_8)
             val json = JSONObject(payload)
             if (!json.has("refresh_token")) return null
-            CloudSession(json.getString("access_token"), json.getString("refresh_token"), json.optLong("expires_at", 0L))
+            CloudSession(json.getString("access_token"), json.getString("refresh_token"), json.optLong("expires_at", 0L), json.optString("user_id"))
         } catch (_: Exception) { null }
     }
 
@@ -116,7 +117,7 @@ private object SecureTokenStore {
 }
 
 private data class MemoryItem(val id: String, val title: String, val content: String, val category: String)
-private data class CloudSession(val accessToken: String, val refreshToken: String, val expiresAt: Long)
+private data class CloudSession(val accessToken: String, val refreshToken: String, val expiresAt: Long, val userId: String)
 private class CloudHttpException(val status: Int, message: String) : IllegalStateException(message)
 
 private object AyhemCloud {
@@ -166,10 +167,18 @@ private object AyhemCloud {
         val result = JSONObject(raw)
         val expiresIn = result.optLong("expires_in", 3600L)
         val expiresAt = result.optLong("expires_at", System.currentTimeMillis() / 1000L + expiresIn)
+        val accessToken = result.getString("access_token")
+        val userId = result.optJSONObject("user")?.optString("id")?.takeIf { it.isNotBlank() }
+            ?: runCatching {
+                val payload = accessToken.split(".").getOrNull(1) ?: return@runCatching ""
+                val decoded = android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+                JSONObject(String(decoded, StandardCharsets.UTF_8)).optString("sub")
+            }.getOrDefault("")
         return CloudSession(
-            result.getString("access_token"),
+            accessToken,
             result.getString("refresh_token"),
-            expiresAt
+            expiresAt,
+            userId
         )
     }
 
@@ -244,7 +253,12 @@ private fun MainShell(context: Context) {
     var session by remember { mutableStateOf(SecureTokenStore.read(context)) }
     val token = session?.accessToken
     var memories by remember { mutableStateOf(emptyList<MemoryItem>()) }
-    val allowMemorySharing = false
+    val memoryConsentPrefs = remember { context.getSharedPreferences("ayhem_ai_preferences", Context.MODE_PRIVATE) }
+    var allowMemorySharing by remember(session?.userId) {
+        mutableStateOf(session?.userId?.takeIf { it.isNotBlank() }?.let {
+            memoryConsentPrefs.getBoolean("memory_sharing_consent:$it", false)
+        } ?: false)
+    }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -353,7 +367,16 @@ private fun MainShell(context: Context) {
                 onLogout = { SecureTokenStore.clear(context); session = null; memories = emptyList(); message = "تم تسجيل الخروج." }
             )
             "الأمان" -> InfoScreen("الحماية والخصوصية", "تُحمى جلسة الدخول محلياً بتشفير Android Keystore. وتُقيّد سجلات الذاكرة بسياسات RLS في Supabase.")
-            "الإعدادات" -> InfoScreen("الإعدادات", "AYHEM AI 1.2 • خادم الذاكرة: Supabase • الاتصال يتطلب تسجيل الدخول.")
+            "الإعدادات" -> MemorySharingSettingsScreen(
+                isSignedIn = !session?.userId.isNullOrBlank(),
+                enabled = allowMemorySharing,
+                onChange = { enabled ->
+                    allowMemorySharing = enabled
+                    session?.userId?.takeIf { it.isNotBlank() }?.let { userId ->
+                        memoryConsentPrefs.edit().putBoolean("memory_sharing_consent:$userId", enabled).apply()
+                    }
+                }
+            )
             else -> {
                 Text("مرحباً بك", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                 Text("مساحتك الذكية لتنظيم المعرفة والأفكار", color = Color(0xFFB7D5EA), fontSize = 15.sp)
@@ -431,6 +454,29 @@ private fun MemoryScreen(token: String?, memories: List<MemoryItem>, busy: Boole
         }
         if (message.isNotBlank()) Text(message, color = Cyan, fontSize = 12.sp)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
+    }
+}
+
+@Composable
+private fun MemorySharingSettingsScreen(isSignedIn: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(18.dp).background(Panel, RoundedCornerShape(18.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("إعدادات الخصوصية والذاكرة", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "عند التفعيل، يرسل AYHEM إلى مزوّد الذكاء الاصطناعي الخارجي (Groq) مقتطفات الذاكرة ذات الصلة وملخصات المشاريع والتعلّم المحلي لمساعدته على تخصيص الإجابة. لا تُرسل الذاكرة عند إيقاف الخيار.",
+            color = Color(0xFFB7D5EA), fontSize = 13.sp
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (enabled) "مشاركة الذاكرة مفعّلة" else "مشاركة الذاكرة متوقفة", color = if (enabled) Cyan else Ice, fontWeight = FontWeight.SemiBold)
+            Switch(checked = enabled, onCheckedChange = onChange, enabled = isSignedIn)
+        }
+        Text(
+            if (isSignedIn) "هذا الإعداد خاص بحسابك على هذا الجهاز، ويمكنك تغييره في أي وقت."
+            else "سجّل الدخول أولاً لإدارة موافقة مشاركة الذاكرة.",
+            color = Color(0xFF8FAAC4), fontSize = 12.sp
+        )
     }
 }
 
