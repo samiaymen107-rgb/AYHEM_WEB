@@ -367,3 +367,10 @@ Deno.test("AI gateway: two-tier router and three-layer memory contracts", async 
   includes(await read("integrations/ai-network/ayhem-ai-ui.js"), "if (nextUserId !== activeMemoryUserId) shortTermTurns.length = 0", "Session memory must be cleared when the authenticated user changes");
   includes(await read("integrations/ai-network/ayhem-ai-ui.js"), "conversation_history: Array.isArray(conversationHistory)", "Web chat must send bounded role-based conversation history");
 });
+
+
+Deno.test("Cloud memory: anonymous role has no table privileges", async () => {
+  const migration = await read("supabase/migrations/20261206001935_harden_ayhem_memories_anon_privileges.sql");
+  includes(migration, "REVOKE ALL PRIVILEGES ON TABLE public.ayhem_memories FROM anon", "Anonymous role must have no direct cloud-memory table privileges");
+  includes(migration, "authenticated access remains constrained by RLS owner policies", "Authenticated memory access must remain owner-scoped by RLS");
+});
