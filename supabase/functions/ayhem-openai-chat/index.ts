@@ -91,7 +91,7 @@ export function getAyhemCoreReply(input: string): string | null {
     return "مطور AYHEM، أيمن سامي، من تونس.";
   }
   if (/(?:لماذا|ليش|سبب|معنى).*اسم|ما\s*معنى\s*ايهم|whatdoesayhemmean|whyareyounamedayhem/iu.test(normalized)) {
-    return "في هوية AYHEM، اسم أيهم عربي شائع ويرمز إلى الأسد الشجاع والجبل الشامخ، وليس إلى «أيّ منهما».";
+    return "في هوية AYHEM، يعتمد الاسم رمزياً على الأسد الشجاع والجبل الشامخ.";
   }
   if (/(?:(?:groq|كروك).*(?:اين|وين|مقر)|(?:اين|وين|مقر).*(?:groq|كروك)|whereisgroq|groqheadquarters)/iu.test(normalized)) {
     return "يقع المقر الرئيسي لشركة Groq في Mountain View، كاليفورنيا، الولايات المتحدة.";
