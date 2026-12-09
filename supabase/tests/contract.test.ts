@@ -278,15 +278,16 @@ Deno.test("AYHEM private knowledge: AI sharing stays disabled by default while p
   includes(library, "createWorker(languages.join(\"+\")", "OCR must use all user-selected Tesseract languages");
   includes(library, "codes.length > 10", "OCR must cap the number of language models loaded in one operation");
   includes(html, 'value="ara+fra+eng"', "Arabic, French, and English must be the default language selection");
-  includes(ai, "const allowMemorySharing = false;", "Private memory must not be shared with the AI provider by default");
+  includes(ai, "isAyhemMemorySharingEnabled(session.user.id)", "AI memory sharing must be enabled only by per-account consent");
+  includes(ai, "function isAyhemMemorySharingEnabled(userId)", "Missing consent must fail closed per authenticated account");
   includes(ai, "const records = await memoryStore.list({ limit: 100 });", "The authenticated user's private memory remains available to the app");
   includes(ai, 'memory_context: allowMemorySharing ? memoryContext : ""', "Private memory context must be omitted from the provider payload without consent");
   includes(ai, 'project_summary_context: allowMemorySharing ? projectSummaryContext : ""', "Project memory must be omitted from the provider payload without consent");
   includes(ai, 'local_learning_context: allowMemorySharing ? localLearningContext : ""', "Local learned corrections must be omitted without consent");
   includes(ai, "memory_sharing_consent: allowMemorySharing,", "The gateway must receive the closed consent state");
-  assert(!html.includes("ayhemUseKnowledgeInAI"), "The chat UI must not expose a hidden memory consent control");
-  assert(!html.includes("استخدام ذاكرتي في الإجابات"), "The chat UI must not display a memory toggle");
-  assert(!ai.includes('getElementById("ayhemUseKnowledgeInAI")'), "Memory activation must not depend on an unverified UI control");
+  includes(html, 'id="ayhemUseKnowledgeInAI"', "The chat UI must expose an explicit per-user memory-sharing consent toggle");
+  includes(ai, 'getElementById("ayhemUseKnowledgeInAI")', "The visible consent toggle must control per-account sharing");
+  includes(ai, 'storage.setItem(', "The user's consent choice must be persisted locally");
   assert(!ai.includes('startsWith("ayhem-private-file-library")'), "Private memory classes remain available to the account memory bank");
 });
 
@@ -317,11 +318,14 @@ Deno.test("AYHEM scanned PDF OCR: local bounded page rendering and private prove
 
 Deno.test("AYHEM native Android: provider memory sharing is disabled by default and memory deletion requires confirmation", async () => {
   const source = await read("native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt");
-  includes(source, "val allowMemorySharing = false", "Android must keep provider memory sharing disabled by default");
+  includes(source, 'remember(session?.userId)', "Android consent must be scoped to the authenticated account");
+  includes(source, '"memory_sharing_consent:$userId"', "Android must persist sharing consent per account");
   includes(source, "if (allowMemorySharing)", "Android must attach memory context only when sharing is explicitly enabled");
   includes(source, '.put("memory_sharing_consent", memorySharingConsent)', "Android must pass explicit consent to the server gateway");
-  assert(!source.includes("onMemorySharingChange"), "Android must not expose a memory-sharing toggle");
-  assert(!source.includes("Checkbox(checked = allowMemorySharing"), "Android memory toggle must remain hidden");
+  includes(source, "memories.filter { item ->", "Android must select relevant memories rather than sending the whole account memory bank");
+  includes(source, "}.take(10).joinToString", "Android memory context must be bounded to ten relevant records");
+  includes(source, "Switch(checked = enabled, onCheckedChange = onChange, enabled = isSignedIn)", "Android must expose an explicit account-level consent switch");
+  includes(source, "MemorySharingSettingsScreen(", "Android settings must explain the external provider data sharing");
   includes(source, "pendingDeleteId?.let", "Android deletion must be gated by a confirmation dialog");
   includes(source, "AlertDialog(", "Android deletion confirmation must be visible");
   includes(source, "onClick = { pendingDeleteId = item.id }", "Tapping delete must request confirmation rather than delete immediately");

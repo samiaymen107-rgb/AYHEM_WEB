@@ -57,8 +57,9 @@ Deno.test("native AYHEM assistant keeps provider memory sharing disabled by defa
   const source = await Deno.readTextFile(
     new URL("../../native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt", import.meta.url),
   );
-  assertEquals(source.includes("val allowMemorySharing = false"), true);
+  assertEquals(source.includes('remember(session?.userId)'), true);
+  assertEquals(source.includes('"memory_sharing_consent:$it"'), true);
   assertEquals(source.includes("val allowMemorySharing = true"), false);
-  assertEquals(source.includes("onMemorySharingChange"), false);
-  assertEquals(source.includes("Checkbox(checked = allowMemorySharing"), false);
+  assertEquals(source.includes("Switch(checked = enabled"), true);
+  assertEquals(source.includes("memorySharingConsent: Boolean"), true);
 });

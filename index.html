@@ -388,7 +388,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 /* AYHEM clean chat: keep the brand mark and working controls, hide onboarding copy. */
 .app.chat-mode #ayhemWelcome h1,
 .app.chat-mode #ayhemWelcome .welcome-prompts,
-.app.chat-mode .memory-consent { display: none !important; }
+
 .app.chat-mode #aiAttachmentStatus:empty { display: none !important; }
 
 
@@ -493,6 +493,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
     <div id="aiAttachmentStatus" class="ai-status" role="status" aria-live="polite"></div>
   </div>
   <section class="chat-composer" aria-label="إرسال رسالة">
+    <label class="memory-consent" for="ayhemUseKnowledgeInAI"><input id="ayhemUseKnowledgeInAI" type="checkbox" disabled><span>السماح لأيهم بإرسال الذاكرة ذات الصلة إلى مزوّد الذكاء الاصطناعي لتحسين الإجابة. <strong>يمكنك إيقافه في أي وقت.</strong></span></label>
     <div class="composer-row">
       <button class="composer-tool" id="aiAttachBtn" type="button" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو ملف"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
       <textarea id="aiPrompt" aria-label="اكتب سؤالك" placeholder="اكتب رسالتك..." maxlength="8000" rows="1"></textarea>
@@ -629,5 +630,5 @@ navigate("ai");
 <script type="module" src="./integrations/supabase/ayhem-account-deletion.js?v=20261129-account-delete"></script>
 <script type="module" src="./integrations/supabase/ayhem-memory-ui.js?v=20261126-knowledge2"></script>
 <script type="module" src="./integrations/supabase/ayhem-file-library.js?v=20261126-scanned-pdf1"></script>
-<script type="module" src="./integrations/ai-network/ayhem-ai-ui.js?v=20261202-sentence-stream1"></script>
+<script type="module" src="./integrations/ai-network/ayhem-ai-ui.js?v=20261206-memory-consent1"></script>
 </body></html>
