@@ -7,6 +7,9 @@ Deno.test("AYHEM identity core: fixed Arabic identity and developer spelling", (
   if (getAyhemCoreReply("من هو مطورك؟") !== "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.") {
     throw new Error("developer reply must preserve the canonical name");
   }
+  if (getAyhemCoreReply("من هوا المؤسس؟") !== "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.") {
+    throw new Error("founder variants must resolve to the same canonical answer");
+  }
   if (getAyhemCoreReply("مطورك من أي بلد؟") !== "مطور AYHEM، أيمن سامي، من تونس.") {
     throw new Error("developer country must be answered deterministically");
   }
