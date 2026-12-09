@@ -90,7 +90,7 @@ export function getAyhemCoreReply(input: string): string | null {
   if (/(?:من(?:اين|ايبلد)(?:مطورك|مؤسسك)|بلدمطورك|مطوركمن(?:اين|ايبلد)?|whereisyourdeveloperfrom|whatcountryisyourdeveloperfrom)/iu.test(normalized)) {
     return "مطور AYHEM، أيمن سامي، من تونس.";
   }
-  if (/(?:لماذااسم|ليشاسم|سبباسم|معنىاسم|ما معنى ايهم|whatdoesayhemmean|whyareyounamedayhem)/iu.test(normalized)) {
+  if (/(?:لماذا|ليش|سبب|معنى).*اسم|ما\s*معنى\s*ايهم|whatdoesayhemmean|whyareyounamedayhem/iu.test(normalized)) {
     return "في هوية AYHEM، اسم أيهم عربي شائع ويرمز إلى الأسد الشجاع والجبل الشامخ، وليس إلى «أيّ منهما».";
   }
   if (/(?:(?:groq|كروك).*(?:اين|وين|مقر)|(?:اين|وين|مقر).*(?:groq|كروك)|whereisgroq|groqheadquarters)/iu.test(normalized)) {
