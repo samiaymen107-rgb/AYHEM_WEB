@@ -83,7 +83,7 @@ export function getAyhemCoreReply(input: string): string | null {
   if (/(?:من(?:هو|انت)|عرفبنفسك|ماهيهويتك|whoareyou|whatisyourname)/u.test(normalized)) {
     return "أنا أيهم AYHEM، المساعد الرقمي العربي.";
   }
-  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك)|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
+  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
     return "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
   }
   if (/(?:من(?:اين|ايبلد)(?:مطورك|مؤسسك)|بلدمطورك|مطوركمن(?:اين|ايبلد)?|whereisyourdeveloperfrom|whatcountryisyourdeveloperfrom)/iu.test(normalized)) {
