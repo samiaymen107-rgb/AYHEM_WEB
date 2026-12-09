@@ -80,17 +80,18 @@ export function getAyhemCoreReply(input: string): string | null {
   }
 
   // Identity and project facts are deterministic to prevent contradictory model guesses.
+  // Match founder/developer questions before the broader "who are you?" pattern.
+  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
+    return "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
+  }
   if (/(?:من(?:هو|انت)|عرفبنفسك|ماهيهويتك|whoareyou|whatisyourname)/u.test(normalized)) {
     return "أنا أيهم AYHEM، المساعد الرقمي العربي.";
-  }
-  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
-    return "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
   }
   if (/(?:من(?:اين|ايبلد)(?:مطورك|مؤسسك)|بلدمطورك|مطوركمن(?:اين|ايبلد)?|whereisyourdeveloperfrom|whatcountryisyourdeveloperfrom)/iu.test(normalized)) {
     return "مطور AYHEM، أيمن سامي، من تونس.";
   }
-  if (/(?:لماذااسمك|ليشاسمك|سبباسمك|معنىاسم(?:ك|ايهم)|ما معنى ايهم|whatdoesayhemmean|whyareyounamedayhem)/iu.test(normalized)) {
-    return "في هوية AYHEM، اسم أيهم عربي شائع ويرمز إلى الأسد الشجاع والجبل الشامخ، وليس إلى «أيّ منهما».";
+  if (/(?:لماذا|ليش|سبب|معنى).*اسم|ما\s*معنى\s*ايهم|whatdoesayhemmean|whyareyounamedayhem/iu.test(normalized)) {
+    return "في هوية AYHEM، يعتمد الاسم رمزياً على الأسد الشجاع والجبل الشامخ.";
   }
   if (/(?:(?:groq|كروك).*(?:اين|وين|مقر)|(?:اين|وين|مقر).*(?:groq|كروك)|whereisgroq|groqheadquarters)/iu.test(normalized)) {
     return "يقع المقر الرئيسي لشركة Groq في Mountain View، كاليفورنيا، الولايات المتحدة.";
