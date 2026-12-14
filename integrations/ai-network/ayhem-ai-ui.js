@@ -212,7 +212,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
                 const suffix = Number.isFinite(retryAfter) && retryAfter > 0
                   ? " أعد المحاولة بعد " + Math.ceil(retryAfter) + " ثانية."
                   : "";
-                const requestError = new Error(payload.error.replace(/\\bGroq\\b/gi, "AYHEM") + suffix);
+                const requestError = new Error(payload.error.replace(/\bGroq\b/gi, "AYHEM") + suffix);
                 if (Number.isFinite(retryAfter) && retryAfter > 0) {
                   requestError.retryAfterSeconds = Math.min(3600, Math.ceil(retryAfter));
                 }
@@ -659,7 +659,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     } catch (error) {
       feedbackPanel.hidden = true;
       reasoningPanel.hidden = true;
-      output.textContent = String(error?.message || error || "حدث خطأ غير معروف.").slice(0, 500);
+      output.textContent = String(error?.message || error || "حدث خطأ غير معروف.").replace(/\bGroq\b/gi, "AYHEM").slice(0, 500);
       const retryAfter = Number(error?.retryAfterSeconds);
       if (Number.isFinite(retryAfter) && retryAfter > 0) {
         const boundedRetry = Math.min(3600, Math.ceil(retryAfter));
