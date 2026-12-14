@@ -1,5 +1,6 @@
 import "./public-config.js";
 import { getAyhemSupabaseClient, signInAyhem, signUpAyhem, signOutAyhem, getAyhemSession } from "./ayhem-supabase-auth.js?v=20261129-signup1";
+import { assertPasswordNotPwned } from "./pwned-passwords.js?v=20261214-hibp1";
 
 const byId = id => document.getElementById(id);
 const status = byId("authStatus");
@@ -138,6 +139,9 @@ form?.addEventListener("submit", async event => {
   showStatus(signupMode ? "جارٍ إنشاء حساب AYHEM..." : "جارٍ التحقق من بيانات الدخول...");
   try {
     if (signupMode) {
+      showStatus("جارٍ فحص كلمة المرور مقابل قاعدة كلمات المرور المسرّبة...");
+      await assertPasswordNotPwned(password);
+      showStatus("كلمة المرور اجتازت الفحص. جارٍ إنشاء الحساب...");
       const data = await signUpAyhem(email, password);
       if (byId("authPassword")) byId("authPassword").value = "";
       if (byId("authSignupConfirmPassword")) byId("authSignupConfirmPassword").value = "";
@@ -160,7 +164,12 @@ form?.addEventListener("submit", async event => {
       if (byId("authPassword")) byId("authPassword").value = "";
     }
   } catch (error) {
-    showStatus((signupMode ? "تعذر إنشاء الحساب: " : "فشل تسجيل الدخول: ") + (error?.message || "تحقق من البيانات وحاول مجدداً."));
+    const message = error?.message === "PASSWORD_FOUND_IN_BREACH"
+      ? "كلمة المرور ظهرت في تسريبات معروفة. اختر كلمة مرور مختلفة تماماً."
+      : error?.message === "PASSWORD_CHECK_UNAVAILABLE"
+        ? "تعذر الاتصال بخدمة فحص التسريبات. لم نكمل العملية؛ حاول لاحقاً."
+        : (error?.message || "تحقق من البيانات وحاول مجدداً.");
+    showStatus((signupMode ? "تعذر إنشاء الحساب: " : "فشل تسجيل الدخول: ") + message);
   } finally {
     if (submit) submit.disabled = false;
   }
@@ -219,6 +228,9 @@ recoveryForm?.addEventListener("submit", async event => {
   if (submit) submit.disabled = true;
   showStatus("جارٍ تحديث كلمة المرور...");
   try {
+    showStatus("جارٍ فحص كلمة المرور الجديدة مقابل قاعدة كلمات المرور المسرّبة...");
+    await assertPasswordNotPwned(password);
+    showStatus("كلمة المرور اجتازت الفحص. جارٍ تحديث كلمة المرور...");
     const client = getAyhemSupabaseClient();
     const { error } = await client.auth.updateUser({ password });
     if (error) throw error;
@@ -235,7 +247,12 @@ recoveryForm?.addEventListener("submit", async event => {
       showStatus("تم تحديث كلمة المرور بنجاح، لكن تعذر إنهاء الجلسة تلقائياً. سجّل الخروج يدوياً قبل إعادة الدخول.");
     }
   } catch (error) {
-    showStatus("تعذر تحديث كلمة المرور: " + (error?.message || "قد يكون رابط الاستعادة منتهياً أو غير صالح."));
+    const message = error?.message === "PASSWORD_FOUND_IN_BREACH"
+      ? "كلمة المرور ظهرت في تسريبات معروفة. اختر كلمة مرور مختلفة تماماً."
+      : error?.message === "PASSWORD_CHECK_UNAVAILABLE"
+        ? "تعذر الاتصال بخدمة فحص التسريبات. لم نحدّث كلمة المرور؛ حاول لاحقاً."
+        : (error?.message || "قد يكون رابط الاستعادة منتهياً أو غير صالح.");
+    showStatus("تعذر تحديث كلمة المرور: " + message);
   } finally {
     if (submit) submit.disabled = false;
   }
