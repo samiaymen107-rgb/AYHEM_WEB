@@ -7,6 +7,8 @@ Deno.test("AYHEM identity core: fixed Arabic identity and developer spelling", (
   if (getAyhemCoreReply("من هو مطورك؟") !== "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.") {
     throw new Error("developer reply must preserve the canonical name");
   }
+  if (getAyhemCoreReply("من أسسك؟") !== "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.") throw new Error("Arabic founder wording must resolve deterministically");
+  if (getAyhemCoreReply("من أنت ومن مطورك؟") !== "أنا أيهم AYHEM، المساعد الرقمي العربي، ومؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.") throw new Error("combined identity question must resolve in Arabic");
   if (getAyhemCoreReply("من أسسك؟") !== "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.") {
     throw new Error("founder intent must be deterministic for common Arabic wording");
   }
