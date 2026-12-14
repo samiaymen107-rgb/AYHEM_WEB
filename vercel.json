@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "_site",
+  "framework": null
+}
