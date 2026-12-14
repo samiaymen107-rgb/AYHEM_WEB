@@ -15,10 +15,10 @@ Deno.test("AYHEM signup: exposes email registration with password confirmation a
   const ui = await read("integrations/supabase/ayhem-auth-ui.js");
   const html = await read("index.html");
   includes(auth, "auth.signUp({", "Account creation must use Supabase Auth signUp");
-  includes(auth, "options: { emailRedirectTo: redirectTo }", "Signup must return email confirmation to the canonical AYHEM site");
+  includes(auth, "emailRedirectTo: redirectTo, ...(captchaToken ? { captchaToken } : {})", "Signup must return email confirmation and CAPTCHA token to Supabase Auth");
   includes(ui, "password.length < 8", "Signup must enforce a minimum password length");
   includes(ui, "password !== confirmation", "Signup must verify the confirmation password");
-  includes(ui, "await signUpAyhem(email, password)", "Signup UI must call the Supabase Auth adapter");
+  includes(ui, "await signUpAyhem(email, password, captchaToken)", "Signup UI must call the Supabase Auth adapter with the CAPTCHA token");
   includes(ui, "signupMode = false;", "After signup email is sent, the UI must return to login mode");
   includes(ui, "if (signupConfirmWrap) signupConfirmWrap.hidden = true;", "Signup confirmation must be hidden after email is sent");
   includes(ui, 'textContent = "تسجيل الدخول"', "After signup email is sent, the submit action must be login");
