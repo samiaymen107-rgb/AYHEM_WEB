@@ -17,8 +17,6 @@ const LANGUAGE_RULES = [
   { language:"ko", pattern:/[\uac00-\ud7af]/u, weight:0.98 },
   { language:"ru", pattern:/[\u0400-\u04ff]/u, weight:0.96 },
   { language:"hi", pattern:/[\u0900-\u097f]/u, weight:0.96 },
-  { language:"ur", pattern:/[\u0600-\u06ff]/u, weight:0.72 },
-  { language:"ar", pattern:/[\u0600-\u06ff]/u, weight:0.78 },
   { language:"el", pattern:/[\u0370-\u03ff]/u, weight:0.96 },
   { language:"he", pattern:/[\u0590-\u05ff]/u, weight:0.96 },
 ];
@@ -32,16 +30,24 @@ const LATIN_HINTS = [
   ["en",/\b(?:the|and|you|what|how|why|please|hello|thanks|with|for)\b/iu],
 ];
 function normalize(value){return value.normalize("NFKC").toLocaleLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/gu,"").replace(/[أإآ]/gu,"ا").replace(/\s+/gu," ").trim();}
-export function detectAyhemLanguage(input){
+const URDU_HINTS = /(?:آپ|کا|کی|کے|ہے|ہیں|ہوں|ہو|میں|کیا|یہ|وہ|میرا|میری|آپکا|آپکی|نہیں|سے|کو|پر|ہم|کرنا|کرتا|کرتی|کروں|نام)/u;
+const URDU_DISTINCTIVE = /[ٹڈڑںھہےۓ]/u;
+export function detectAyhemLanguage(input, previousProfile = null){
   const text=typeof input==="string"?input.trim():"";
   if(!text) return Object.freeze({language:"und",dialect:"und",confidence:0,method:"empty"});
   const normalized=normalize(text);
   const arabicDialect=DIALECT_RULES.map(rule=>({rule,hits:(normalized.match(new RegExp(rule.words.source,"gu"))||[]).length})).sort((a,b)=>b.hits-a.hits)[0];
   if(arabicDialect?.hits>0) return Object.freeze({language:"ar",dialect:arabicDialect.rule.dialect,confidence:Math.min(0.97,0.76+arabicDialect.hits*0.07),method:"lexical-heuristic"});
+  const hasArabicScript=/[\u0600-\u06ff]/u.test(text);
+  if(hasArabicScript && (URDU_DISTINCTIVE.test(text) || URDU_HINTS.test(text))) {
+    return Object.freeze({language:"ur",dialect:"ur",confidence:URDU_DISTINCTIVE.test(text)?0.96:0.88,method:"urdu-lexical-heuristic"});
+  }
+  if(hasArabicScript) return Object.freeze({language:"ar",dialect:"ar-und",confidence:0.90,method:"arabic-script-default"});
   const script=LANGUAGE_RULES.find(rule=>rule.pattern.test(text));
-  if(script) return Object.freeze({language:script.language,dialect:script.language==="ar"?"ar-und":script.language,confidence:script.weight,method:"script-heuristic"});
+  if(script) return Object.freeze({language:script.language,dialect:script.language,confidence:script.weight,method:"script-heuristic"});
   const latin=LATIN_HINTS.map(([language,pattern])=>({language,hits:(normalized.match(new RegExp(pattern.source,"giu"))||[]).length})).sort((a,b)=>b.hits-a.hits)[0];
   if(latin?.hits>0) return Object.freeze({language:latin.language,dialect:latin.language,confidence:Math.min(0.88,0.58+latin.hits*0.08),method:"lexical-heuristic"});
+  if(previousProfile && previousProfile.language && previousProfile.language!=="und") return Object.freeze({language:previousProfile.language,dialect:previousProfile.dialect||previousProfile.language,confidence:Math.min(0.78,Number(previousProfile.confidence)||0.65),method:"conversation-context"});
   return Object.freeze({language:"und",dialect:"und",confidence:0.2,method:"insufficient-signal"});
 }
 export function buildAyhemLanguageContext(profile){
