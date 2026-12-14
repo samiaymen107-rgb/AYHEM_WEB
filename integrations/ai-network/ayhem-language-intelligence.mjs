@@ -54,6 +54,7 @@ export function buildAyhemLanguageContext(profile){
     "Detected dialect: "+(p.dialect||"und"),
     "Detection confidence: "+(Number(p.confidence)||0).toFixed(2),
     "Instruction: "+(certain?"Reply naturally in the detected language and dialect when appropriate.":"Language is uncertain; use a clear, neutral language matching the strongest available cues, and ask one concise clarification only if needed."),
+    "Urdu is not supported by AYHEM; never choose Urdu as a response language. Treat Arabic-script input as Arabic unless the user explicitly requests another supported language.",
     "Do not claim perfect dialect identification. Preserve the user's meaning and do not imitate stereotypes.",
   ].join("\n");
 }
