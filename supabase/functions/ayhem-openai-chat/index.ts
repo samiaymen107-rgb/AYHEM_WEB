@@ -174,7 +174,7 @@ async function groqReply(apiKey: string, input: string, signal: AbortSignal, mod
       const retryHeader = response.headers.get("retry-after") || response.headers.get("x-ratelimit-reset-requests") || "";
       const retryMatch = retryHeader.match(/^(\d+(?:\.\d+)?)\s*s?$/i);
       const retryAfterSeconds = Math.min(3600, Math.max(1, retryMatch ? Math.ceil(Number(retryMatch[1])) : 60));
-      const rateLimitError = new Error("بلغ Groq حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
+      const rateLimitError = new Error("بلغ أيهم حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
       Object.assign(rateLimitError, { status: 429, retryAfterSeconds });
       throw rateLimitError;
     }
@@ -321,7 +321,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
   const provider = groqKey ? "groq" : null;
   if (!provider) {
     audit({ provider: null, router_invoked: false, routing_tier: "not_selected", memory_consent: memorySharingConsent, memory_context_included: false, memory_write_status: "not_performed_by_gateway", outcome: "provider_not_configured" });
-    return respond({ error: "خدمة Groq المجانية غير مهيّأة؛ لم يتم استدعاء أي مزوّد مدفوع.", router_invoked: false, routing_tier: "not_selected", memory_write_status: "not_performed_by_gateway" }, 503);
+    return respond({ error: "خدمة أيهم غير مهيّأة؛ لم يتم استدعاء أي مزوّد مدفوع.", router_invoked: false, routing_tier: "not_selected", memory_write_status: "not_performed_by_gateway" }, 503);
   }
 
   const approvedPrivateContext = [memoryContext, projectSummaryContext, localLearningContext].filter(Boolean).join("\n\n");
