@@ -80,7 +80,11 @@ export function getAyhemCoreReply(input: string): string | null {
   }
 
   // Identity and project facts are deterministic to prevent contradictory model guesses.
-  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
+  // Handle combined identity questions before the individual founder/developer intents.
+  if (/(?:منانتومن(?:هو|هوا)?(?:مطورك|مؤسسك|اسسك)|من(?:هو|هوا)?(?:مطورك|مؤسسك|اسسك).*(?:منانت|منهوانت))/iu.test(normalized)) {
+    return "أنا أيهم AYHEM، المساعد الرقمي العربي، ومؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
+  }
+  if (/(?:من(?:هو|هوا|انت)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع|اسسك)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|whatisyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
     return "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
   }
   if (/(?:من(?:هو|انت)|عرفبنفسك|ماهيهويتك|whoareyou|whatisyourname)/u.test(normalized)) {
