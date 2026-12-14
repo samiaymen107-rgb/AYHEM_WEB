@@ -4,12 +4,12 @@
  * of universal language coverage. No message is stored or transmitted here.
  */
 const DIALECT_RULES = [
-  { dialect:"ar-TN", label:"Tunisian Arabic", words:/\b(?:برشا|باهي|شنوة|شنوّة|علاش|توا|نحب|نحبو|قداش|ويناش|يعيشك|يعطيك الصحة|موش|مانيش|هكة|هكا)\b/u },
-  { dialect:"ar-DZ", label:"Algerian Arabic", words:/\b(?:واش|بزاف|راني|ماشي|صحا|درك|علاه|كيفاش)\b/u },
-  { dialect:"ar-MA", label:"Moroccan Arabic", words:/\b(?:بزاف|واخا|ديال|شنو|دابا|بغيت|مزيان|علاش)\b/u },
-  { dialect:"ar-EG", label:"Egyptian Arabic", words:/\b(?:عايز|عاوز|إزاي|ازاي|ليه|كده|دلوقتي|مش|أوي|اوي)\b/u },
-  { dialect:"ar-LEV", label:"Levantine Arabic", words:/\b(?:شو|ليش|هيك|هلق|هلأ|بدي|بدّي|كتير|منيح)\b/u },
-  { dialect:"ar-GULF", label:"Gulf Arabic", words:/\b(?:شلون|وش|أبي|ابي|وايد|زين|الحين|مب|يا هلا)\b/u },
+  { dialect:"ar-TN", label:"Tunisian Arabic", words:/(?<![\p{L}])(?:برشا|باهي|شنوة|شنوّة|علاش|توا|نحب|نحبو|قداش|ويناش|يعيشك|يعطيك الصحة|موش|مانيش|هكة|هكا)(?![\p{L}])/u },
+  { dialect:"ar-DZ", label:"Algerian Arabic", words:/(?<![\p{L}])(?:واش|بزاف|راني|ماشي|صحا|درك|علاه|كيفاش)(?![\p{L}])/u },
+  { dialect:"ar-MA", label:"Moroccan Arabic", words:/(?<![\p{L}])(?:بزاف|واخا|ديال|شنو|دابا|بغيت|مزيان|علاش)(?![\p{L}])/u },
+  { dialect:"ar-EG", label:"Egyptian Arabic", words:/(?<![\p{L}])(?:عايز|عاوز|إزاي|ازاي|ليه|كده|دلوقتي|مش|أوي|اوي)(?![\p{L}])/u },
+  { dialect:"ar-LEV", label:"Levantine Arabic", words:/(?<![\p{L}])(?:شو|ليش|هيك|هلق|هلأ|بدي|بدّي|كتير|منيح)(?![\p{L}])/u },
+  { dialect:"ar-GULF", label:"Gulf Arabic", words:/(?<![\p{L}])(?:شلون|وش|أبي|ابي|وايد|زين|الحين|مب|يا هلا)(?![\p{L}])/u },
 ];
 const LANGUAGE_RULES = [
   { language:"zh", pattern:/[\u3400-\u9fff]/u, weight:0.96 },
