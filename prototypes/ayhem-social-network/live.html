@@ -28,7 +28,7 @@ const client=getAyhemSupabaseClient();
 let session=null, profile=null, signupMode=false, busy=false;
 const show=(id,msg,isError=false)=>{const el=$(id);el.textContent=msg;el.classList.remove("hidden","error");if(isError)el.classList.add("error")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function setSignedIn(on){$("auth").classList.toggle("hidden",on);$("profile").classList.toggle("hidden",!on);$("composer").classList.toggle("hidden",!on);$("feedSection").classList.toggle("hidden",!on);$("logout").classList.toggle("hidden",!on);$("who").textContent=on?(session.user.email||"حساب AYHEM"):""}
+function setSignedIn(on){$("auth").classList.toggle("hidden",on);$("ayhemTurnstile").classList.toggle("hidden",on);$("profile").classList.toggle("hidden",!on);$("composer").classList.toggle("hidden",!on);$("feedSection").classList.toggle("hidden",!on);$("logout").classList.toggle("hidden",!on);$("who").textContent=on?(session.user.email||"حساب AYHEM"):""}
 async function ensureProfile(){
  const {data,error}=await client.from("social_profiles").select("*").eq("id",session.user.id).maybeSingle();
  if(error)throw error;
