@@ -387,3 +387,20 @@ Deno.test("AYHEM leaked-password screening: every browser signup surface uses th
   includes(checker, "clearTimeout(timeout)", "HIBP timeout must always be cleared after request and body processing");
   includes(checker, "throw new Error(\"PASSWORD_CHECK_UNAVAILABLE\")", "Unavailable breach checks must fail closed");
 });
+
+
+Deno.test("AYHEM Auth: Turnstile CAPTCHA token is wired to every browser Auth entry point", async () => {
+  const config = await read("integrations/supabase/public-config.js");
+  const captcha = await read("integrations/supabase/ayhem-turnstile.js");
+  const adapter = await read("integrations/supabase/ayhem-supabase-auth.js");
+  const authUi = await read("integrations/supabase/ayhem-auth-ui.js");
+  const html = await read("index.html");
+  const social = await read("prototypes/ayhem-social-network/live.html");
+  includes(config, "turnstileSiteKey", "Only the public Turnstile site key may be configured in browser settings");
+  includes(captcha, "CAPTCHA_REQUIRED", "Enabled CAPTCHA must fail closed when no challenge token is available");
+  includes(adapter, "...(captchaToken ? { captchaToken } : {})", "Signup and password sign-in must pass CAPTCHA tokens to Supabase Auth");
+  includes(authUi, "resetPasswordForEmail(email, { redirectTo, ...(captchaToken ? { captchaToken } : {}) })", "Password-reset requests must pass the CAPTCHA token");
+  includes(html, 'id="ayhemTurnstile"', "Primary Auth screen must render the challenge container");
+  includes(social, "getAyhemCaptchaToken()", "Social Auth must require a token when Turnstile is configured");
+  assert(!config.includes("turnstileSecret"), "Turnstile secret must never be stored in browser configuration");
+});
