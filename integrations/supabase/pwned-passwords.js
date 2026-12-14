@@ -31,9 +31,9 @@ export async function isPasswordPwned(password) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response;
+  let body;
   try {
-    response = await fetch(HIBP_RANGE_URL + prefix, {
+    const response = await fetch(HIBP_RANGE_URL + prefix, {
       method: "GET",
       headers: {
         "Add-Padding": "true",
@@ -44,15 +44,13 @@ export async function isPasswordPwned(password) {
       referrerPolicy: "no-referrer",
       signal: controller.signal,
     });
+    if (!response.ok) throw new Error("PASSWORD_CHECK_UNAVAILABLE");
+    body = await response.text();
   } catch {
     throw new Error("PASSWORD_CHECK_UNAVAILABLE");
   } finally {
     clearTimeout(timeout);
   }
-
-  if (!response.ok) throw new Error("PASSWORD_CHECK_UNAVAILABLE");
-
-  const body = await response.text();
   return body.split(/\r?\n/).some(line => {
     const separator = line.indexOf(":");
     if (separator < 0) return false;
