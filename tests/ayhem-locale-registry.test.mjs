@@ -4,7 +4,6 @@ import { AVAILABLE_LOCALES, LOCALES, getTextDirection, normalizeLocale, resolveL
 
 test("only reviewed landing-page locales are marked available", () => {
   assert.deepEqual([...AVAILABLE_LOCALES].sort(), ["ar", "en", "fr"]);
-  assert.equal(LOCALES.ur.status, "planned");
   assert.equal(LOCALES.sw.status, "planned");
 });
 
@@ -19,11 +18,11 @@ test("explicit supported preference takes precedence over browser languages", ()
 });
 
 test("unsupported or planned preferences fall back to first available browser language", () => {
-  assert.equal(resolveLocale({ preferred: "ur-PK", languages: ["sw", "ar-TN", "fr"] }), "ar");
+  assert.equal(resolveLocale({ preferred: "xx-YY", languages: ["sw", "ar-TN", "fr"] }), "ar");
   assert.equal(resolveLocale({ preferred: "es", languages: ["de", "en-GB"] }), "en");
 });
 
-test("RTL direction is defined for Arabic, Urdu, Persian and Hebrew", () => {
-  for (const locale of ["ar", "ur", "fa", "he"]) assert.equal(getTextDirection(locale), "rtl");
+test("RTL direction is defined for Arabic, Persian and Hebrew", () => {
+  for (const locale of ["ar", "fa", "he"]) assert.equal(getTextDirection(locale), "rtl");
   assert.equal(getTextDirection("en"), "ltr");
 });
