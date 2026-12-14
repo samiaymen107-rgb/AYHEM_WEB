@@ -18,7 +18,7 @@ Deno.test("AYHEM identity core: fixed Arabic identity and developer spelling", (
 Deno.test("AYHEM identity core: canonical product meaning and provider/company distinction", () => {
   const meaning = getAyhemCoreReply("لماذا اسمك أيهم؟") ?? "";
   if (!meaning.includes("الأسد الشجاع") || !meaning.includes("الجبل الشامخ") || meaning.includes("أيّ منهما")) {
-    throw new Error("AYHEM name meaning must follow the product identity");
+    throw new Error("AYHEM name meaning must follow the product identity; actual reply: " + JSON.stringify(meaning));
   }
   const groq = getAyhemCoreReply("شركة Groq أين تقع؟") ?? "";
   if (!groq.includes("Mountain View") || !groq.includes("كاليفورنيا")) {
