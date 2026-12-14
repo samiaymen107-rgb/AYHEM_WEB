@@ -47,68 +47,24 @@ export function parseAyhemAutomaticCorrection(prompt) {
   return match?.[1]?.trim() || null;
 }
 
-/** Save only clear, non-sensitive user facts/preferences; never archive every chat turn. */
-export function shouldAutoSaveAyhemMemory(prompt) {
-  if (typeof prompt !== "string") return false;
-  const value = prompt.trim();
-  if (value.length < 5 || value.length > 1800 || /[؟?]\s*$/u.test(value)) return false;
-  if (/\b(?:password|passwd|api[_ -]?key|secret|token|otp|cvv|pin)\b|كلمة المرور|كلمة السر|رمز التحقق|مفتاح سري|بطاقة بنكية/iu.test(value)) return false;
-  if (/\b(?:diagnosis|medication|medical condition|religion|political party|sexual orientation)\b|مرض|دواء|تشخيص|علاج|ديانة|دين|مذهب|حزب سياسي|ميول جنسية|حياة جنسية/iu.test(value)) return false;
-  if (/^(?:احفظ|سجّل|سجل)\b/u.test(value)) return false;
-  return /(?:اسمي|أنا\s+|أعمل|اعمل|مهنتي|مشروعي|مشروعنا|أفضل|افضل|أفضّل|تفضيلي|أحب|احب|لا أحب|لا احب|أريدك أن تتذكر|أريدك أن تحفظ|تصحيح:|أقصد:|je m'appelle|je travaille|mon projet|je préfère|my name is|i work|my project|i prefer|remember that)/iu.test(value);
-}
-
-export function parseAyhemExplicitProjectSummarySave(prompt) {
-  if (typeof prompt !== "string") return null;
-  const match = prompt.trim().match(/^(?:احفظ|سجّل|سجل)\s+(?:ملخص|خلاصة)\s+(?:المشروع|مشروع)\s+(?:في\s+الذاكرة\s+السحابية\s*)?[:：]\s*([\s\S]{8,})$/u);
-  return match?.[1]?.trim() || null;
-}
-
-/**
- * Resolve a short "ثبت هذا" command only when the recent conversation contains
- * an explicit self-identification. This prevents saving arbitrary questions or
- * assistant-generated claims as user profile facts.
- */
-export function parseAyhemConfirmPreviousFactSave(prompt, conversationTurns = []) {
-  if (typeof prompt !== "string" || !Array.isArray(conversationTurns)) return null;
-  const command = prompt.toLocaleLowerCase("ar").normalize("NFKC")
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/gu, "")
-    .replace(/[أإآ]/gu, "ا").replace(/[؟?!！،,؛;:.\\sـ]/gu, "");
-  if (!/^(?:ثبت(?:هذا|هذه|ذلك)|احفظ(?:هذا|هذه)|تذكر(?:هذا|هذه)|rememberthis|savethis)$/u.test(command)) return null;
-
-  let confirmedName = "";
-  for (const turn of conversationTurns.slice(-12)) {
-    if (turn?.role !== "user" || typeof turn.content !== "string") continue;
-    const value = turn.content.trim().replace(/[.!؟?،,؛;:]+$/u, "").trim();
-    const introduction = value.match(/^(?:أنا\\s+)?اسمي\\s+([\\p{L}][\\p{L}\\s.'’-]{0,60})$/u);
-    if (introduction?.[1]) {
-      confirmedName = introduction[1].trim();
-      continue;
-    }
-    if (confirmedName && /^[\\p{L}][\\p{L}\\s.'’-]{1,60}$/u.test(value) && value.trim().split(/\\s+/u).length <= 4) {
-      confirmedName = value.trim();
-    }
-  }
-  return confirmedName ? "اسم المستخدم: " + confirmedName : null;
-}
-
 /** Save a recent self-identification only after a direct user confirmation. */
 export function parseAyhemConfirmPreviousFactSave(prompt, conversationTurns = []) {
   if (typeof prompt !== "string" || !Array.isArray(conversationTurns)) return null;
   const command = prompt.toLocaleLowerCase("ar").normalize("NFKC")
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/gu, "")
-    .replace(/[أإآ]/gu, "ا").replace(/[؟?!！،,؛;:.\\sـ]/gu, "");
+    .replace(/[\u064B-\u065F\u0670\u0640]/gu, "")
+    .replace(/[أإآ]/gu, "ا").replace(/[؟?!！،,؛;:.\sـ]/gu, "");
   if (!/^(?:ثبت(?:هذا|هذه|ذلك)|احفظ(?:هذا|هذه)|تذكر(?:هذا|هذه)|rememberthis|savethis)$/u.test(command)) return null;
   let name = "";
   for (const turn of conversationTurns.slice(-12)) {
     if (turn?.role !== "user" || typeof turn.content !== "string") continue;
     const value = turn.content.trim().replace(/[.!؟?،,؛;:]+$/u, "").trim();
-    const named = value.match(/^(?:(?:أنا|انا)\\s+)?اسمي\\s+([\\p{L}][\\p{L}\\s.'’-]{0,60})$/u);
+    const named = value.match(/^(?:(?:أنا|انا)\s+)?اسمي\s+([\p{L}][\p{L}\s.'’-]{0,60})$/u);
     if (named?.[1]) { name = named[1].trim(); continue; }
-    if (name && /^[\\p{L}][\\p{L}\\s.'’-]{1,60}$/u.test(value) && value.split(/\\s+/u).length <= 4) name = value;
+    if (name && /^[\p{L}][\p{L}\s.'’-]{1,60}$/u.test(value) && value.split(/\s+/u).length <= 4) name = value;
   }
   return name ? "اسم المستخدم: " + name : null;
 }
+
 
 export function parseAyhemExplicitMemorySave(prompt) {
   if (typeof prompt !== "string") return null;
@@ -607,19 +563,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       if (confirmedPreviousFact) {
         if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
         const saved = await client.saveMemory(confirmedPreviousFact, ["user-memory", "explicit-save", "identity"]);
-        renderAyhemAssistantMessage(output, "تم تثبيت المعلومة في الذاكرة السحابية لهذا الحساب بعد التحقق من سجل المحادثة.\\n\\n" + saved.content, documentRef);
-        scrollConversationToLatest();
-        status.textContent = "تأكيد من قاعدة البيانات: تم حفظ المعلومة الشخصية في ذاكرة هذا الحساب.";
-        feedbackPanel.hidden = true;
-        reasoningPanel.hidden = true;
-        input.value = "";
-        return;
-      }
-      const confirmedPreviousFact = parseAyhemConfirmPreviousFactSave(prompt, shortTermTurns);
-      if (confirmedPreviousFact) {
-        if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
-        const saved = await client.saveMemory(confirmedPreviousFact, ["user-memory", "explicit-save", "identity"]);
-        renderAyhemAssistantMessage(output, "تم تثبيت المعلومة في الذاكرة السحابية بعد تأكيدك.\\n\\n" + saved.content, documentRef);
+        renderAyhemAssistantMessage(output, "تم تثبيت المعلومة في الذاكرة السحابية بعد تأكيدك.\n\n" + saved.content, documentRef);
         scrollConversationToLatest();
         status.textContent = "تأكيد من قاعدة البيانات: تم حفظ المعلومة الشخصية في ذاكرة هذا الحساب.";
         feedbackPanel.hidden = true;
