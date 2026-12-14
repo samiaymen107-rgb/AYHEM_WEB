@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRelevantMemoryContext, mountAyhemAIUI, parseAyhemExplicitMemorySave, parseAyhemExplicitProjectSummarySave, parseAyhemAutomaticCorrection, shouldAutoSaveAyhemMemory, cleanAyhemReply, getAyhemLocalGreeting } from "./ayhem-ai-ui.js";
+import { buildRelevantMemoryContext, mountAyhemAIUI, parseAyhemExplicitMemorySave, parseAyhemConfirmPreviousFactSave, parseAyhemExplicitProjectSummarySave, parseAyhemAutomaticCorrection, shouldAutoSaveAyhemMemory, cleanAyhemReply, getAyhemLocalGreeting } from "./ayhem-ai-ui.js";
 
 function fakeDocument() {
   const elements = Object.fromEntries(
@@ -373,4 +373,36 @@ test("answers greetings without calling the AI provider or consuming provider qu
 test("explicit project summary save command creates a separate project-summary record", () => {
   assert.equal(parseAyhemExplicitProjectSummarySave("احفظ ملخص المشروع في الذاكرة السحابية: ملخص مشروع AYHEM التجريبي."), "ملخص مشروع AYHEM التجريبي.");
   assert.equal(parseAyhemExplicitProjectSummarySave("احفظ هذه المعلومة في الذاكرة السحابية: ملاحظة عادية."), null);
+});
+
+
+test("Arabic script is Arabic by default and Urdu requires Urdu lexical evidence", async () => {
+  const { detectAyhemLanguage } = await import("./ayhem-language-intelligence.mjs");
+  assert.equal(detectAyhemLanguage("أنا اسمي أيمن").language, "ar");
+  assert.equal(detectAyhemLanguage("من أنت ومن مطورك؟").language, "ar");
+  assert.equal(detectAyhemLanguage("ايمن سامي").language, "ar");
+  assert.equal(detectAyhemLanguage("آپ کا نام ایمن ہے").language, "ur");
+});
+
+test("keeps the prior language when a later message has no language signal", async () => {
+  const { detectAyhemLanguage } = await import("./ayhem-language-intelligence.mjs");
+  const prior = detectAyhemLanguage("أنا أتحدث العربية");
+  assert.equal(detectAyhemLanguage("???", prior).language, "ar");
+});
+
+test("parses explicit confirmation to save a recently self-identified name", () => {
+  const turns = [
+    { role: "user", content: "انا اسمي ايمن" },
+    { role: "assistant", content: "أهلاً أيمن." },
+    { role: "user", content: "ايمن سامي" },
+  ];
+  assert.equal(parseAyhemConfirmPreviousFactSave("ثبت هذا", turns), "اسم المستخدم: ايمن سامي");
+  assert.equal(parseAyhemConfirmPreviousFactSave("ثبت هذا", [{ role: "user", content: "ما عاصمة فرنسا؟" }]), null);
+});
+
+test("accepts concise name introductions for automatic durable-memory capture", () => {
+  assert.equal(shouldAutoSaveAyhemMemory("انا اسمي ايمن"), true);
+  assert.equal(shouldAutoSaveAyhemMemory("اسمي أيمن سامي"), true);
+  assert.equal(shouldAutoSaveAyhemMemory("ما اسمي؟"), false);
+  assert.equal(shouldAutoSaveAyhemMemory("كلمة السر secret-123"), false);
 });
