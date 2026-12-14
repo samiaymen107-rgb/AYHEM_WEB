@@ -15,10 +15,10 @@ Deno.test("AYHEM signup: exposes email registration with password confirmation a
   const ui = await read("integrations/supabase/ayhem-auth-ui.js");
   const html = await read("index.html");
   includes(auth, "auth.signUp({", "Account creation must use Supabase Auth signUp");
-  includes(auth, "options: { emailRedirectTo: redirectTo }", "Signup must return email confirmation to the canonical AYHEM site");
+  includes(auth, "emailRedirectTo: redirectTo, ...(captchaToken ? { captchaToken } : {})", "Signup must return email confirmation and CAPTCHA token to Supabase Auth");
   includes(ui, "password.length < 8", "Signup must enforce a minimum password length");
   includes(ui, "password !== confirmation", "Signup must verify the confirmation password");
-  includes(ui, "await signUpAyhem(email, password)", "Signup UI must call the Supabase Auth adapter");
+  includes(ui, "await signUpAyhem(email, password, captchaToken)", "Signup UI must call the Supabase Auth adapter with the CAPTCHA token");
   includes(ui, "signupMode = false;", "After signup email is sent, the UI must return to login mode");
   includes(ui, "if (signupConfirmWrap) signupConfirmWrap.hidden = true;", "Signup confirmation must be hidden after email is sent");
   includes(ui, 'textContent = "تسجيل الدخول"', "After signup email is sent, the submit action must be login");
@@ -373,4 +373,34 @@ Deno.test("Cloud memory: anonymous role has no table privileges", async () => {
   const migration = await read("supabase/migrations/20261206001935_harden_ayhem_memories_anon_privileges.sql");
   includes(migration, "REVOKE ALL PRIVILEGES ON TABLE public.ayhem_memories FROM anon", "Anonymous role must have no direct cloud-memory table privileges");
   includes(migration, "authenticated access remains constrained by RLS owner policies", "Authenticated memory access must remain owner-scoped by RLS");
+});
+
+
+Deno.test("AYHEM leaked-password screening: every browser signup surface uses the shared fail-closed check", async () => {
+  const checker = await read("integrations/supabase/pwned-passwords.js");
+  const mainAuth = await read("integrations/supabase/ayhem-auth-ui.js");
+  const social = await read("prototypes/ayhem-social-network/live.html");
+  includes(mainAuth, "await assertPasswordNotPwned(password)", "Main signup and recovery flows must check passwords before sending them to Supabase Auth");
+  includes(social, 'from "../../integrations/supabase/pwned-passwords.js"', "Social prototype must reuse the shared leaked-password checker");
+  includes(social, "await assertPasswordNotPwned(password)", "Social prototype signup must reject known breached passwords before account creation");
+  includes(checker, "body = await response.text()", "HIBP response body must be read while the request timeout is active");
+  includes(checker, "clearTimeout(timeout)", "HIBP timeout must always be cleared after request and body processing");
+  includes(checker, "throw new Error(\"PASSWORD_CHECK_UNAVAILABLE\")", "Unavailable breach checks must fail closed");
+});
+
+
+Deno.test("AYHEM Auth: Turnstile CAPTCHA token is wired to every browser Auth entry point", async () => {
+  const config = await read("integrations/supabase/public-config.js");
+  const captcha = await read("integrations/supabase/ayhem-turnstile.js");
+  const adapter = await read("integrations/supabase/ayhem-supabase-auth.js");
+  const authUi = await read("integrations/supabase/ayhem-auth-ui.js");
+  const html = await read("index.html");
+  const social = await read("prototypes/ayhem-social-network/live.html");
+  includes(config, "turnstileSiteKey", "Only the public Turnstile site key may be configured in browser settings");
+  includes(captcha, "CAPTCHA_REQUIRED", "Enabled CAPTCHA must fail closed when no challenge token is available");
+  includes(adapter, "...(captchaToken ? { captchaToken } : {})", "Signup and password sign-in must pass CAPTCHA tokens to Supabase Auth");
+  includes(authUi, "resetPasswordForEmail(email, { redirectTo, ...(captchaToken ? { captchaToken } : {}) })", "Password-reset requests must pass the CAPTCHA token");
+  includes(html, 'id="ayhemTurnstile"', "Primary Auth screen must render the challenge container");
+  includes(social, "getAyhemCaptchaToken()", "Social Auth must require a token when Turnstile is configured");
+  assert(!config.includes("turnstileSecret"), "Turnstile secret must never be stored in browser configuration");
 });

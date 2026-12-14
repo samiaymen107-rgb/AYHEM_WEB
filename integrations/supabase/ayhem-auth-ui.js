@@ -1,6 +1,7 @@
 import "./public-config.js";
 import { getAyhemSupabaseClient, signInAyhem, signUpAyhem, signOutAyhem, getAyhemSession } from "./ayhem-supabase-auth.js?v=20261129-signup1";
 import { assertPasswordNotPwned } from "./pwned-passwords.js?v=20261214-hibp1";
+import { initializeAyhemCaptcha, getAyhemCaptchaToken, resetAyhemCaptcha } from "./ayhem-turnstile.js?v=20261214-turnstile1";
 
 const byId = id => document.getElementById(id);
 const status = byId("authStatus");
@@ -69,6 +70,8 @@ function showStatus(message) {
 function renderSession(session) {
   const signedIn = Boolean(session?.user);
   if (form) form.hidden = signedIn || recoveryMode;
+  const captchaContainer = byId("ayhemTurnstile");
+  if (captchaContainer) captchaContainer.hidden = signedIn || recoveryMode;
   if (recoveryForm) recoveryForm.hidden = !recoveryMode;
   if (signupConfirmWrap) signupConfirmWrap.hidden = !signupMode;
   if (forgotButton) forgotButton.hidden = signupMode;
@@ -84,6 +87,7 @@ function renderSession(session) {
 
 async function initializeAuth() {
   try {
+    await initializeAyhemCaptcha().catch(() => { showStatus("تعذر تحميل اختبار الحماية الآلية. لا يمكن تنفيذ عمليات الحساب دون إكماله."); });
     const client = getAyhemSupabaseClient();
     client.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
@@ -138,11 +142,13 @@ form?.addEventListener("submit", async event => {
   if (submit) submit.disabled = true;
   showStatus(signupMode ? "جارٍ إنشاء حساب AYHEM..." : "جارٍ التحقق من بيانات الدخول...");
   try {
+    let captchaToken = null;
     if (signupMode) {
       showStatus("جارٍ فحص كلمة المرور مقابل قاعدة كلمات المرور المسرّبة...");
       await assertPasswordNotPwned(password);
+      captchaToken = await getAyhemCaptchaToken();
       showStatus("كلمة المرور اجتازت الفحص. جارٍ إنشاء الحساب...");
-      const data = await signUpAyhem(email, password);
+      const data = await signUpAyhem(email, password, captchaToken);
       if (byId("authPassword")) byId("authPassword").value = "";
       if (byId("authSignupConfirmPassword")) byId("authSignupConfirmPassword").value = "";
       if (data.session) {
@@ -160,7 +166,8 @@ form?.addEventListener("submit", async event => {
         showStatus("تم إرسال طلب إنشاء الحساب. افحص بريدك الإلكتروني واضغط رابط التأكيد، ثم سجّل الدخول من هنا. إذا لم تجد الرسالة فتحقق من البريد غير المرغوب فيه.");
       }
     } else {
-      await signInAyhem(email, password);
+      captchaToken = await getAyhemCaptchaToken();
+      await signInAyhem(email, password, captchaToken);
       if (byId("authPassword")) byId("authPassword").value = "";
     }
   } catch (error) {
@@ -168,9 +175,14 @@ form?.addEventListener("submit", async event => {
       ? "كلمة المرور ظهرت في تسريبات معروفة. اختر كلمة مرور مختلفة تماماً."
       : error?.message === "PASSWORD_CHECK_UNAVAILABLE"
         ? "تعذر الاتصال بخدمة فحص التسريبات. لم نكمل العملية؛ حاول لاحقاً."
-        : (error?.message || "تحقق من البيانات وحاول مجدداً.");
+        : error?.message === "CAPTCHA_REQUIRED"
+          ? "أكمل اختبار التحقق من أنك مستخدم حقيقي ثم أعد المحاولة."
+          : error?.message === "CAPTCHA_UNAVAILABLE"
+            ? "خدمة التحقق الأمني غير متاحة حالياً. لم نكمل العملية."
+            : (error?.message || "تحقق من البيانات وحاول مجدداً.");
     showStatus((signupMode ? "تعذر إنشاء الحساب: " : "فشل تسجيل الدخول: ") + message);
   } finally {
+    resetAyhemCaptcha();
     if (submit) submit.disabled = false;
   }
 });
@@ -198,15 +210,18 @@ forgotButton?.addEventListener("click", async () => {
   try {
     const client = getAyhemSupabaseClient();
     const redirectTo = "https://samiaymen107-rgb.github.io/AYHEM_WEB/";
-    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+    const captchaToken = await getAyhemCaptchaToken();
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo, ...(captchaToken ? { captchaToken } : {}) });
     if (error) throw error;
     showStatus("إذا كان البريد مرتبطاً بحساب في AYHEM، فستصلك رسالة استعادة. تحقق من الوارد والرسائل غير المرغوب فيها. لتجنب حظر البريد، لا تطلب رسالة أخرى قبل مرور 30 دقيقة.");
   } catch (error) {
     const rateLimited = error?.status === 429 ||
       /rate.?limit|over_email_send_rate_limit/i.test(String(error?.code || "") + " " + String(error?.message || ""));
     if (!rateLimited) clearRecoveryAttemptTimestamp(email, attemptTimestamp);
-    showStatus("تعذر إرسال طلب الاستعادة: " + (error?.message || "خطأ غير معروف"));
+    const message = error?.message === "CAPTCHA_REQUIRED" ? "أكمل اختبار التحقق الأمني ثم أعد المحاولة." : error?.message === "CAPTCHA_UNAVAILABLE" ? "خدمة التحقق الأمني غير متاحة حالياً." : (error?.message || "خطأ غير معروف");
+    showStatus("تعذر إرسال طلب الاستعادة: " + message);
   } finally {
+    resetAyhemCaptcha();
     recoveryRequestInFlight = false;
     forgotButton.disabled = false;
   }
