@@ -7,7 +7,8 @@
     "android:prepare": "node scripts/prepare-web.mjs",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
-    "android:build": "npm run android:prepare && cap sync android"
+    "android:build": "npm run android:prepare && cap sync android",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",
