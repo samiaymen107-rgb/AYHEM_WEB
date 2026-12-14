@@ -1,0 +1,32 @@
+name: AYHEM Universal Language Contract
+
+on:
+  pull_request:
+    paths:
+      - "schemas/universal-language-detection.v1.schema.json"
+      - "scripts/test-universal-language-contract.mjs"
+      - "docs/UNIVERSAL_LANGUAGE_INTEGRATION_V1.md"
+      - ".github/workflows/universal-language-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "schemas/universal-language-detection.v1.schema.json"
+      - "scripts/test-universal-language-contract.mjs"
+      - "docs/UNIVERSAL_LANGUAGE_INTEGRATION_V1.md"
+      - ".github/workflows/universal-language-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate schema JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/universal-language-detection.v1.schema.json', 'utf8'))"
+      - name: Run contract fixtures
+        run: node scripts/test-universal-language-contract.mjs
