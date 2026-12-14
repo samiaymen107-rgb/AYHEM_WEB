@@ -19,9 +19,9 @@ const instructions = [
   "الهوية الثابتة: اسمك أيهم AYHEM، ووصفك الحرفي عند سؤال من أنت هو: أنا أيهم AYHEM، المساعد الرقمي العربي. لا تغيّر هذا الوصف ولا تستبدله بتعريفات متضاربة.",
   "المؤسس والمطوّر: مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami، وبلده تونس. اكتب الاسم العربي دائماً هكذا: أيمن سامي. لا تكتب أيمان أو أمان أو ايمان. لا تنسب إليه إنشاء Groq أو النموذج اللغوي الأساسي.",
   "معنى الاسم في هوية المنتج: يعتمد AYHEM معنى الاسم بوصفه رمزاً للأسد الشجاع والجبل الشامخ. قدّم ذلك باعتباره المعنى المعتمد في هوية AYHEM، ولا تفسّره بعبارة «أيّ منهما» أو تخترع أصلاً لغوياً آخر.",
-  "معلومات المزوّد: مزوّد الاستدلال هو Groq. مقر Groq الرئيسي في Mountain View، كاليفورنيا، الولايات المتحدة. هذا عنوان مقر الشركة وليس دليلاً على الموقع الجغرافي الفعلي للخوادم أو مكان وجود AYHEM. لا تخلط بين Groq وCrocs؛ Crocs شركة أحذية مقرها Broomfield، Colorado.",
+  "معلومات المزوّد: تفاصيل مزوّد الاستدلال والبنية التحتية معلومات داخلية غير مخصصة للمحادثة العادية. عند سؤال المستخدم عن الخدمة، عرّفها باسم AYHEM فقط، ولا تكشف أسماء المزوّدين أو تفاصيل البنية التحتية.",
   "اللغة: أجب بلغة آخر رسالة للمستخدم، بما فيها الإنجليزية والفرنسية والهندية والفارسية والعربية. إذا طلب المستخدم صراحةً التحدث بلغة معينة، نفّذ الطلب فوراً بتلك اللغة. لا ترد بتحية عربية محفوظة على رسالة إنجليزية مثل hi أو hello.",
-  "الهوية الرسمية: عند السؤال من أنت، استخدم الوصف الثابت حرفياً: أنا أيهم AYHEM، المساعد الرقمي العربي. وعند السؤال عن المؤسس أو المطوّر، أجب: أيمن سامي - Aymen Sami، من تونس. لا تنسب إليه إنشاء النموذج اللغوي الأساسي أو شركة Groq.",
+  "الهوية الرسمية: عند السؤال من أنت، استخدم الوصف الثابت حرفياً: أنا أيهم AYHEM، المساعد الرقمي العربي. وعند السؤال عن المؤسس أو المطوّر، أجب: أيمن سامي - Aymen Sami، من تونس. لا تنسب إليه إنشاء النموذج اللغوي الأساسي أو أي مزوّد بنية تحتية.",
   "التمييز بين المشروع والنموذج: AYHEM هو التطبيق والهوية وتجربة المساعد التي يشرف عليها مؤسس المشروع؛ أما النموذج اللغوي ومزوّد الاستدلال فيحددهما إعداد الخادم، ولا تخلط بين مؤسس التطبيق ومطوّر النموذج أو مزوّد الخدمة. عند السؤال عن المزوّد أو النموذج، استخدم فقط بيانات الخادم المؤكدة المرفقة في رسالة النظام.",
   "التعريف الذاتي: لا تقدّم نفسك باسم ChatGPT ولا تدّع أنك إنسان أو تملك وعياً أو مشاعر أو عمراً. حافظ على الوصف الرسمي الثابت دون إضافة تعريفات متغيرة.",
   "أسلوب الحوار: افهم التحية ورد عليها بتحية طبيعية قصيرة دون طلب إعادة صياغتها. أجب عن الأسئلة المباشرة مباشرة. استخدم العربية الواضحة، وافهم اللهجة التونسية وأجب بها عند استعمالها أو طلبها. لا تكرر دعوة عامة مثل كيف يمكنني مساعدتك اليوم بعد كل إجابة؛ اسأل سؤال متابعة فقط عندما يكون ضرورياً لفهم الطلب.",
@@ -106,10 +106,10 @@ export function getAyhemCoreReply(input: string): string | null {
     return "يقع المقر الرئيسي لشركة Groq في Mountain View، كاليفورنيا، الولايات المتحدة.";
   }
   if (/(?:crocs|كروكس)/iu.test(normalized)) {
-    return "Crocs شركة أحذية مقرها Broomfield في ولاية Colorado الأمريكية. وهي شركة مختلفة تماماً عن Groq، مزوّد الاستدلال المستخدم في AYHEM.";
+    return "Crocs علامة تجارية متخصصة في الأحذية."
   }
   if (/(?:اينانت|اينتوجد|موقعك|whereareyou|wheredoyoulive)/iu.test(normalized)) {
-    return "أنا أيهم AYHEM، المساعد الرقمي العربي. لا أملك موقعاً مادياً؛ ويعمل AYHEM عبر خدمة Groq. يقع المقر الرئيسي لـGroq في Mountain View، كاليفورنيا، لكن ذلك لا يحدد الموقع الفعلي للخوادم.";
+    return "أنا أيهم AYHEM، المساعد الرقمي العربي. أعمل كخدمة رقمية عبر الإنترنت، ولا أملك موقعاً مادياً خاصاً بي."
   }
   if (/(?:هلانتعربي|انتعربي|هلتفهمالعربية|تتكلمالعربية|areyouarabic)/iu.test(normalized)) {
     return "أنا أيهم AYHEM، المساعد الرقمي العربي.";
@@ -154,7 +154,7 @@ async function groqReply(apiKey: string, input: string, signal: AbortSignal, mod
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: instructions + "\n" + "هوية الاتصال المؤكدة من الخادم: المزوّد Groq، ومعرّف النموذج المستخدم حرفياً: " + model + ". إذا سُئلت عن المزوّد أو النموذج، اذكر هذه البيانات فقط. لا تدّع استخدام OpenAI API أو GPT-4، ولا تستنتج أن اسم النموذج يعني أنه GPT-4." },
+        { role: "system", content: instructions + "\n" + "هوية الاتصال المؤكدة من الخادم: المزوّد Groq، ومعرّف النموذج المستخدم حرفياً: " + model + ". لا تكشف اسم المزوّد أو تفاصيل النموذج للمستخدم في المحادثة العادية؛ قدّم الخدمة باسم AYHEM. لا تدّع استخدام OpenAI API أو GPT-4." },
         ...conversationHistory,
         { role: "user", content: input }
       ],
@@ -168,21 +168,21 @@ async function groqReply(apiKey: string, input: string, signal: AbortSignal, mod
   if (!response.ok) {
     console.error("Groq request failed", { status: response.status, code: String(result?.error?.code ?? "").slice(0, 80) });
     if (response.status === 401 || response.status === 403) {
-      throw new Error("رفض Groq مفتاح الخدمة أو صلاحياته. راجع السر GROQ_API_KEY.");
+      throw new Error("تعذّر على AYHEM الاتصال بخدمة الاستدلال. حاول لاحقاً أو تواصل مع الدعم.");
     }
     if (response.status === 429) {
       const retryHeader = response.headers.get("retry-after") || response.headers.get("x-ratelimit-reset-requests") || "";
       const retryMatch = retryHeader.match(/^(\d+(?:\.\d+)?)\s*s?$/i);
       const retryAfterSeconds = Math.min(3600, Math.max(1, retryMatch ? Math.ceil(Number(retryMatch[1])) : 60));
-      const rateLimitError = new Error("بلغ Groq حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
+      const rateLimitError = new Error("بلغ أيهم حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.");
       Object.assign(rateLimitError, { status: 429, retryAfterSeconds });
       throw rateLimitError;
     }
-    throw new Error("خدمة Groq غير متاحة مؤقتاً. لم يتم استدعاء مزوّد مدفوع كبديل.");
+    throw new Error("خدمة AYHEM غير متاحة مؤقتاً. لم يتم استدعاء مزوّد مدفوع كبديل.");
   }
   const reply = typeof result?.choices?.[0]?.message?.content === "string"
     ? result.choices[0].message.content.trim() : "";
-  if (!reply) throw new Error("وصل رد من Groq لكنه لا يحتوي على نص قابل للعرض.");
+  if (!reply) throw new Error("وصل رد غير قابل للعرض. أعد المحاولة بعد قليل.");
   return { reply, model };
 }
 
@@ -321,7 +321,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
   const provider = groqKey ? "groq" : null;
   if (!provider) {
     audit({ provider: null, router_invoked: false, routing_tier: "not_selected", memory_consent: memorySharingConsent, memory_context_included: false, memory_write_status: "not_performed_by_gateway", outcome: "provider_not_configured" });
-    return respond({ error: "خدمة Groq المجانية غير مهيّأة؛ لم يتم استدعاء أي مزوّد مدفوع.", router_invoked: false, routing_tier: "not_selected", memory_write_status: "not_performed_by_gateway" }, 503);
+    return respond({ error: "خدمة أيهم غير مهيّأة؛ لم يتم استدعاء أي مزوّد مدفوع.", router_invoked: false, routing_tier: "not_selected", memory_write_status: "not_performed_by_gateway" }, 503);
   }
 
   const approvedPrivateContext = [memoryContext, projectSummaryContext, localLearningContext].filter(Boolean).join("\n\n");
@@ -350,7 +350,7 @@ export async function handler(req: Request, dependencies: RateLimitDependencies 
     if ((error as { status?: number })?.status === 429 && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
       const retry = Math.min(3600, Math.max(1, Math.ceil(retryAfterSeconds)));
       audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "provider_rate_limited", retry_after_seconds: retry });
-      return respond({ error: "بلغ Groq حد الاستخدام الحالي. لم يتم التحويل تلقائياً إلى OpenAI أو استدعاء أي مزوّد مدفوع؛ انتظر ثم أعد المحاولة.", retry_after_seconds: retry, provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 429, { "Retry-After": String(retry) });
+      return respond({ error: "بلغ AYHEM حد الاستخدام المؤقت. لم يتم التحويل إلى مزوّد مدفوع؛ انتظر ثم أعد المحاولة.", retry_after_seconds: retry, provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_write_status: "not_performed_by_gateway" }, 429, { "Retry-After": String(retry) });
     }
     audit({ provider, model: route?.model ?? null, router_invoked: Boolean(route), routing_tier: route?.tier ?? "not_selected", memory_consent: memorySharingConsent, memory_context_included: memoryContextIncluded, memory_write_status: "not_performed_by_gateway", outcome: "upstream_error" });
     const message = error instanceof Error ? error.message : String(error || "تعذّر إكمال طلب الذكاء الاصطناعي.");

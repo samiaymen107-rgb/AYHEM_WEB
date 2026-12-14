@@ -212,7 +212,7 @@ async function createSupabaseAIClient({ documentRef = globalThis.document } = {}
                 const suffix = Number.isFinite(retryAfter) && retryAfter > 0
                   ? " أعد المحاولة بعد " + Math.ceil(retryAfter) + " ثانية."
                   : "";
-                const requestError = new Error(payload.error + suffix);
+                const requestError = new Error(payload.error.replace(/\bGroq\b/gi, "AYHEM") + suffix);
                 if (Number.isFinite(retryAfter) && retryAfter > 0) {
                   requestError.retryAfterSeconds = Math.min(3600, Math.ceil(retryAfter));
                 }
@@ -625,7 +625,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         } catch {}
       }
       scrollConversationToLatest();
-      const providerLabel = result.provider === "groq" ? "Groq" : result.provider === "openai" ? "OpenAI" : "المزوّد";
+      const providerLabel = "AYHEM";
       const safeMemoryErrorCode = typeof result.memoryReadErrorCode === "string"
         && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(result.memoryReadErrorCode)
         ? result.memoryReadErrorCode
@@ -635,7 +635,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         : result.memoryRecordsUsed
           ? " استُخدمت " + result.memoryRecordsUsed + " سجلات ذاكرة ذات صلة."
           : result.memorySharingDisabled
-            ? " لم تُشارك الذاكرة مع مزوّد الذكاء الاصطناعي لأن الموافقة غير مفعّلة؛ بقيت خاصة بحسابك."
+            ? " لم تُشارك الذاكرة مع أيهم لأن الموافقة غير مفعّلة؛ بقيت خاصة بحسابك."
             : " لم يُعثر على سجلات ذاكرة ذات صلة.";
       shortTermTurns.push({ role: "user", content: prompt }, { role: "assistant", content: cleanOutput });
       if (shortTermTurns.length > 12) shortTermTurns.splice(0, shortTermTurns.length - 12);
@@ -659,7 +659,7 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
     } catch (error) {
       feedbackPanel.hidden = true;
       reasoningPanel.hidden = true;
-      output.textContent = String(error?.message || error || "حدث خطأ غير معروف.").slice(0, 500);
+      output.textContent = String(error?.message || error || "حدث خطأ غير معروف.").replace(/\bGroq\b/gi, "AYHEM").slice(0, 500);
       const retryAfter = Number(error?.retryAfterSeconds);
       if (Number.isFinite(retryAfter) && retryAfter > 0) {
         const boundedRetry = Math.min(3600, Math.ceil(retryAfter));
