@@ -571,8 +571,12 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
       await showThinkingStage("٢/٥ — استرجاع الذاكرة والسياق المرتبط…");
-      const previousLanguageTurn = [...shortTermTurns].reverse().find(turn => turn.role === "user");
-      const previousLanguageProfile = previousLanguageTurn ? detectAyhemLanguage(previousLanguageTurn.content) : null;
+      const previousLanguageTurns = [...shortTermTurns].reverse().filter(turn => turn.role === "user");
+      const explicitLanguagePreference = previousLanguageTurns
+        .map(turn => detectAyhemLanguage(turn.content))
+        .find(profile => profile.method === "explicit-language-request") || null;
+      const previousLanguageTurn = previousLanguageTurns[0];
+      const previousLanguageProfile = explicitLanguagePreference || (previousLanguageTurn ? detectAyhemLanguage(previousLanguageTurn.content) : null);
       const languageProfile = detectAyhemLanguage(prompt, previousLanguageProfile);
       const languageContext = buildAyhemLanguageContext(languageProfile);
       const universalInstruction = buildAyhemUniversalInstructionPrompt({

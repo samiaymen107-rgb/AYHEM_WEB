@@ -60,3 +60,15 @@ Deno.test("AYHEM explains language origins accurately",()=>{
  const reply=getAyhemCoreReply("من ينشئ اللغة؟")??"";
  if(!reply.includes("اللغات لا ينشئها مطوّر تطبيق واحد")) throw new Error("language origin answer missing");
 });
+
+Deno.test("AYHEM handles concise Italian and Russian language switches",()=>{
+  const italian=getAyhemCoreReply("ايطالي")??"";
+  if(!italian.startsWith("Certamente")||!italian.includes("italiano")) throw new Error("Italian switch must be answered in Italian");
+  const russian=getAyhemCoreReply("روسي")??"";
+  if(!russian.startsWith("Конечно")||!russian.includes("по-русски")) throw new Error("Russian switch must be answered in Russian");
+});
+Deno.test("AYHEM greetings use Italian and Russian",()=>{
+  if(!(getAyhemCoreReply("ciao")??"").startsWith("Ciao!")) throw new Error("Italian greeting must be answered in Italian");
+  if(!(getAyhemCoreReply("привет")??"").startsWith("Привет!")) throw new Error("Russian greeting must be answered in Russian");
+  if(!(getAyhemCoreReply("salut")??"").startsWith("Bonjour")) throw new Error("French greeting must be answered in French");
+});

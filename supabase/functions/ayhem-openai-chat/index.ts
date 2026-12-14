@@ -53,23 +53,27 @@ export function getAyhemCoreReply(input: string): string | null {
     .replace(/[؟?!！،,؛;:.\sـ]/gu, "");
   if (!normalized || normalized.length > 180) return null;
 
-  // Explicit language-switch requests are answered in the requested language.
-  if (/(?:كلمنيبالفرنسية|تحدثبالفرنسية|باللغةالفرنسية|speakfrench|infrenchplease)/iu.test(normalized)) {
-    return "Bien sûr. Je vous répondrai en français.";
-  }
-  if (/(?:كلمنيبالهندية|تحدثبالهندية|باللغةالهندية|speakhindi|inhindiplease)/iu.test(normalized)) {
-    return "ज़रूर। मैं आपसे हिंदी में बात करूँगा।";
-  }
-  if (/(?:كلمنيبالفارسية|تحدثبالفارسية|باللغةالفارسية|speakpersian|inpersianplease)/iu.test(normalized)) {
-    return "حتماً. به فارسی پاسخ می‌دهم.";
-  }
-  if (/(?:كلمنيبالعربية|تحدثبالعربية|باللغةالعربية|speakarabic)/iu.test(normalized)) {
-    return "بالتأكيد، سأتحدث معك بالعربية.";
-  }
+  // Explicit language switches: recognize both full Arabic instructions and concise language names.
+  if (/^(?:ايطالي|ايطالية|الايطالية|بالايطالية|كلمنيبالايطالية|تحدثبالايطالية|speakitalian|initalian)$/u.test(normalized)) return "Certamente! Da ora parlerò in italiano. Come posso aiutarti?";
+  if (/^(?:روسي|روسية|الروسية|بالروسية|كلمنيبالروسية|تحدثبالروسية|speakrussian|inrussian)$/u.test(normalized)) return "Конечно! Теперь я буду говорить по-русски. Чем могу помочь?";
+  if (/^(?:كلمنيبالفرنسية|تحدثبالفرنسية|باللغةالفرنسية|بالفرنسية|فرنسي|الفرنسية|speakfrench|infrenchplease)$/u.test(normalized)) return "Bien sûr ! Je vous répondrai en français. Comment puis-je vous aider ?";
+  if (/^(?:كلمنيبالانجليزية|تحدثبالانجليزية|باللغةالانجليزية|بالانجليزية|انجليزي|الانجليزية|speakenglish|inenglish)$/u.test(normalized)) return "Of course! I'll speak English. How can I help?";
+  if (/^(?:كلمنيبالاسبانية|تحدثبالاسبانية|باللغةالاسبانية|بالاسبانية|اسباني|الاسبانية|speakspanish|inspanish)$/u.test(normalized)) return "¡Por supuesto! Hablaré en español. ¿En qué puedo ayudarte?";
+  if (/^(?:كلمنيبالالمانية|تحدثبالالمانية|باللغةالالمانية|بالالمانية|الماني|الالمانية|speakgerman|ingerman)$/u.test(normalized)) return "Natürlich! Ich antworte auf Deutsch. Wie kann ich dir helfen?";
+  if (/^(?:كلمنيبالبرتغالية|تحدثبالبرتغالية|باللغةالبرتغالية|بالبرتغالية|برتغالي|البرتغالية|speakportuguese|inportuguese)$/u.test(normalized)) return "Claro! Vou falar em português. Como posso ajudar?";
+  if (/^(?:كلمنيبالتركية|تحدثبالتركية|باللغةالتركية|بالتركية|تركي|التركية|speak turkish|inturkish)$/u.test(normalized)) return "Elbette! Türkçe konuşacağım. Size nasıl yardımcı olabilirim?";
+  if (/^(?:كلمنيباليابانية|تحدثباليابانية|باليابانية|ياباني|اليابانية|speakjapanese|injapanese)$/u.test(normalized)) return "もちろんです。これから日本語でお話しします。何をお手伝いしましょうか？";
+  if (/^(?:كلمنيبالصينية|تحدثبالصينية|بالصينية|صيني|الصينية|speakchinese|inchinese)$/u.test(normalized)) return "当然可以！我会用中文和你交流。有什么可以帮你？";
+  if (/^(?:كلمنيبالكورية|تحدثبالكورية|بالكورية|كوري|الكورية|speakkorean|inkorean)$/u.test(normalized)) return "물론입니다! 이제 한국어로 대화하겠습니다. 무엇을 도와드릴까요?";
+  if (/^(?:كلمنيبالهندية|تحدثبالهندية|باللغةالهندية|بالهندية|هندي|الهندية|speakhindi|inhindi)$/u.test(normalized)) return "ज़रूर! अब मैं हिंदी में बात करूँगा। मैं आपकी कैसे मदद कर सकता हूँ?";
+  if (/^(?:كلمنيبالفارسية|تحدثبالفارسية|باللغةالفارسية|بالفارسية|فارسي|الفارسية|speakpersian|inpersian)$/u.test(normalized)) return "حتماً! از این به بعد فارسی صحبت می‌کنم. چطور می‌توانم کمک کنم؟";
+  if (/^(?:كلمنيبالعربية|تحدثبالعربية|باللغةالعربية|بالعربية|عربي|العربية|speakarabic)$/u.test(normalized)) return "بالتأكيد، سأتحدث معك بالعربية.";
 
   // Greetings follow the language of the greeting instead of defaulting to Arabic.
   if (/^(?:hi|hello|hey|goodmorning|goodevening)$/u.test(normalized)) return "Hi! How can I help?";
   if (/^(?:bonjour|salut|bonsoir)$/u.test(normalized)) return "Bonjour ! Comment puis-je vous aider ?";
+  if (/^(?:ciao|buongiorno|buonasera)$/u.test(normalized)) return "Ciao! Come posso aiutarti oggi?";
+  if (/^(?:привет|здравствуйте|доброеутро|добрыйвечер)$/u.test(normalized)) return "Привет! Чем я могу помочь?";
   if (/^(?:नमस्ते|नमस्कार)$/u.test(normalized)) return "नमस्ते! मैं आपकी कैसे मदद कर सकता हूँ?";
   if (/^(?:سلام|درود)$/u.test(normalized)) return "سلام! چطور می‌توانم کمک‌تان کنم؟";
   if (/^(?:مرحبا|مرحب|اهلا|اهلين|السلامعليكم|سلامعليكم|صباحالخير|مساءالخير|هاي)$/u.test(normalized)) {

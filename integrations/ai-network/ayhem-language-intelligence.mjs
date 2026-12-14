@@ -30,10 +30,37 @@ const LATIN_HINTS = [
   ["tr",/\b(?:merhaba|teşekkür|nasıl|neden|istiyorum|değil|lütfen)\b/iu],
   ["en",/\b(?:the|and|you|what|how|why|please|hello|thanks|with|for)\b/iu],
 ];
+export function detectAyhemExplicitLanguagePreference(input){
+  const value=typeof input==="string"?normalize(input).replace(/\s+/gu,""):"";
+  if(!value)return null;
+  const rules=[
+    ["ar",/^(?:كلمنيبالعربية|تحدثبالعربية|باللغةالعربية|بالعربية|عربي|العربية|speakarabic)$/u],
+    ["en",/^(?:كلمنيبالانجليزية|تحدثبالانجليزية|باللغةالانجليزية|بالانجليزية|انجليزي|الانجليزية|speakenglish|inenglish)$/u],
+    ["fr",/^(?:كلمنيبالفرنسية|تحدثبالفرنسية|باللغةالفرنسية|بالفرنسية|فرنسي|الفرنسية|speakfrench|infrench)$/u],
+    ["it",/^(?:كلمنيبالايطالية|تحدثبالايطالية|باللغةالايطالية|بالايطالية|ايطالي|ايطالية|الايطالية|speakitalian|initalian)$/u],
+    ["ru",/^(?:كلمنيبالروسية|تحدثبالروسية|باللغةالروسية|بالروسية|روسي|روسية|الروسية|speakrussian|inrussian)$/u],
+    ["es",/^(?:كلمنيبالاسبانية|تحدثبالاسبانية|باللغةالاسبانية|بالاسبانية|اسباني|اسبانية|الاسبانية|speakspanish|inspanish)$/u],
+    ["de",/^(?:كلمنيبالالمانية|تحدثبالالمانية|باللغةالالمانية|بالالمانية|الماني|المانية|الالمانية|speakgerman|ingerman)$/u],
+    ["pt",/^(?:كلمنيبالبرتغالية|تحدثبالبرتغالية|باللغةالبرتغالية|بالبرتغالية|برتغالي|برتغالية|البرتغالية|speakportuguese|inportuguese)$/u],
+    ["tr",/^(?:كلمنيبالتركية|تحدثبالتركية|باللغةالتركية|بالتركية|تركي|تركية|التركية|speak turkish|inturkish)$/u],
+    ["ja",/^(?:كلمنيباليابانية|تحدثباليابانية|باليابانية|ياباني|يابانية|اليابانية|speakjapanese|injapanese)$/u],
+    ["zh",/^(?:كلمنيبالصينية|تحدثبالصينية|بالصينية|صيني|صينية|الصينية|speakchinese|inchinese)$/u],
+    ["ko",/^(?:كلمنيبالكورية|تحدثبالكورية|بالكورية|كوري|كورية|الكورية|speakkorean|inkorean)$/u],
+    ["hi",/^(?:كلمنيبالهندية|تحدثبالهندية|باللغةالهندية|بالهندية|هندي|هندية|الهندية|speakhindi|inhindi)$/u],
+    ["fa",/^(?:كلمنيبالفارسية|تحدثبالفارسية|باللغةالفارسية|بالفارسية|فارسي|فارسية|الفارسية|speakpersian|inpersian)$/u],
+  ];
+  const found=rules.find(([,pattern])=>pattern.test(value));
+  return found?Object.freeze({language:found[0],dialect:found[0],confidence:0.99,method:"explicit-language-request"}):null;
+}
 function normalize(value){return value.normalize("NFKC").toLocaleLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/gu,"").replace(/[أإآ]/gu,"ا").replace(/\s+/gu," ").trim();}
 export function detectAyhemLanguage(input, previousProfile = null){
   const text=typeof input==="string"?input.trim():"";
   if(!text) return Object.freeze({language:"und",dialect:"und",confidence:0,method:"empty"});
+  const explicit=detectAyhemExplicitLanguagePreference(text);
+  if(explicit) return explicit;
+  if(previousProfile?.method==="explicit-language-request" && previousProfile.language && previousProfile.language!=="und") {
+    return Object.freeze({...previousProfile,method:"conversation-language-preference"});
+  }
   const normalized=normalize(text);
   const arabicDialect=DIALECT_RULES.map(rule=>({rule,hits:(normalized.match(new RegExp(rule.words.source,"gu"))||[]).length})).sort((x,y)=>y.hits-x.hits)[0];
   if(arabicDialect?.hits>0) return Object.freeze({language:"ar",dialect:arabicDialect.rule.dialect,confidence:Math.min(0.97,0.76+arabicDialect.hits*0.07),method:"lexical-heuristic"});

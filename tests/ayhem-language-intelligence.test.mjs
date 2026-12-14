@@ -44,3 +44,17 @@ test("language instruction explicitly excludes Urdu",()=>{
   const prompt=buildAyhemLanguageContext({language:"ar",dialect:"ar-und",confidence:0.92});
   assert.match(prompt,/Urdu is not supported/);
 });
+
+test("Arabic language-name commands explicitly switch the response language",()=>{
+  assert.equal(detectAyhemLanguage("ايطالي").language,"it");
+  assert.equal(detectAyhemLanguage("روسي").language,"ru");
+  assert.equal(detectAyhemLanguage("كلمني بالفرنسية").language,"fr");
+});
+test("an explicit language preference persists across Arabic follow-up messages until changed",()=>{
+  const italian=detectAyhemLanguage("ايطالي");
+  assert.equal(italian.method,"explicit-language-request");
+  assert.equal(detectAyhemLanguage("كيف حالك؟",italian).language,"it");
+  const russian=detectAyhemLanguage("روسي",italian);
+  assert.equal(russian.language,"ru");
+  assert.equal(detectAyhemLanguage("كيف حالك؟",russian).language,"ru");
+});
