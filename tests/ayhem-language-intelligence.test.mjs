@@ -39,3 +39,8 @@ test("ambiguous short messages retain the previous conversation language",()=>{
   const previous=detectAyhemLanguage("أنا أتحدث بالعربية");
   assert.equal(detectAyhemLanguage("???",previous).language,"ar");
 });
+
+test("language instruction explicitly excludes Urdu",()=>{
+  const prompt=buildAyhemLanguageContext({language:"ar",dialect:"ar-und",confidence:0.92});
+  assert.match(prompt,/Urdu is not supported/);
+});
