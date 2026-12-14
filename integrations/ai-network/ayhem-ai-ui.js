@@ -12,6 +12,7 @@ function withTimeout(promise, label, ms = 10000) {
 }
 
 import { buildRelevantMemoryContext, buildAyhemProjectSummaryContext } from "./ayhem-memory-context.js";
+import { detectAyhemLanguage, buildAyhemLanguageContext, buildAyhemUniversalInstructionPrompt } from "./ayhem-language-intelligence.mjs";
 import { createAyhemLocalLearningStore } from "./ayhem-local-learning.js";
 import { queueAyhemFederationMemory, listLocalAyhemFederationMemory } from "../supabase/ayhem-federation-sync.js?v=20261202-federation1";
 import { createAyhemReasoningPlan, buildAyhemReasoningContext } from "./ayhem-reasoning-core.js";
@@ -570,7 +571,19 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
       await showThinkingStage("٢/٥ — استرجاع الذاكرة والسياق المرتبط…");
+      const languageProfile = detectAyhemLanguage(prompt);
+      const languageContext = buildAyhemLanguageContext(languageProfile);
+      const universalInstruction = buildAyhemUniversalInstructionPrompt({
+        task: "Answer the user's current request accurately",
+        language: languageProfile.language,
+        dialect: languageProfile.dialect,
+        context: "AYHEM conversational response",
+        constraints: ["Do not overstate language or dialect confidence", "Protect private and sensitive data", "Ask one clarification only when necessary"],
+        output: "natural language",
+      });
       const reasoningContext = [
+        languageContext,
+        universalInstruction,
         buildAyhemReasoningContext(reasoningPlan),
         buildAyhemVerificationContext(prompt),
       ].filter(Boolean).join("\n\n");

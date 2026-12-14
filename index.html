@@ -458,6 +458,49 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
 #federationSyncSection{flex:0 0 auto;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 #federationSyncSection>p{margin:0;line-height:1.6;font-size:.78rem}
 #federationSyncSection .actions{grid-template-columns:1fr 1fr}
+
+/* AYHEM account screen: prevent auth and federation panels from compressing/overlapping on phones. */
+#screen-account{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#screen-account>.screen-card{
+  height:auto;min-height:100%;overflow:visible;flex:0 0 auto;
+  align-items:stretch;gap:14px;padding:clamp(14px,3.5vw,20px);
+}
+#screen-account .auth-panel{
+  display:flex;flex:0 0 auto;min-height:min-content;height:auto;
+  overflow:visible;gap:12px;align-items:stretch;
+}
+#screen-account .auth-panel>form,
+#screen-account .auth-panel>#authSignOut,
+#screen-account .auth-panel>#federationSyncSection,
+#screen-account .auth-panel>#accountDeletionSection{
+  flex:0 0 auto;min-width:0;width:100%;
+}
+#screen-account .auth-panel form{overflow:visible}
+#screen-account #federationSyncSection,
+#screen-account #accountDeletionSection{
+  display:flex;flex-direction:column;flex:0 0 auto;min-height:0;
+  overflow:visible;gap:10px;padding:14px 0 4px;
+}
+#screen-account #federationSyncSection h3,
+#screen-account #accountDeletionSection h3{
+  margin:0;font-size:clamp(.98rem,4.2vw,1.12rem);line-height:1.55;
+  overflow-wrap:anywhere;
+}
+#screen-account #federationSyncSection>p,
+#screen-account #accountDeletionSection>p{
+  margin:0;line-height:1.75;font-size:.82rem;overflow-wrap:anywhere;
+}
+#screen-account #federationSyncSection .actions,
+#screen-account #accountDeletionSection .actions{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+}
+#screen-account #federationSyncSection button,
+#screen-account #accountDeletionSection button{width:100%;min-height:48px;white-space:normal}
+#screen-account .auth-panel input{min-width:0;width:100%;font-size:16px}
+@media(max-height:720px){
+  #screen-account>.screen-card{padding-bottom:24px}
+  #screen-account .auth-panel{gap:10px}
+}
 </style>
 </head>
 <body>
