@@ -374,3 +374,16 @@ Deno.test("Cloud memory: anonymous role has no table privileges", async () => {
   includes(migration, "REVOKE ALL PRIVILEGES ON TABLE public.ayhem_memories FROM anon", "Anonymous role must have no direct cloud-memory table privileges");
   includes(migration, "authenticated access remains constrained by RLS owner policies", "Authenticated memory access must remain owner-scoped by RLS");
 });
+
+
+Deno.test("AYHEM leaked-password screening: every browser signup surface uses the shared fail-closed check", async () => {
+  const checker = await read("integrations/supabase/pwned-passwords.js");
+  const mainAuth = await read("integrations/supabase/ayhem-auth-ui.js");
+  const social = await read("prototypes/ayhem-social-network/live.html");
+  includes(mainAuth, "await assertPasswordNotPwned(password)", "Main signup and recovery flows must check passwords before sending them to Supabase Auth");
+  includes(social, 'from "../../integrations/supabase/pwned-passwords.js"', "Social prototype must reuse the shared leaked-password checker");
+  includes(social, "await assertPasswordNotPwned(password)", "Social prototype signup must reject known breached passwords before account creation");
+  includes(checker, "body = await response.text()", "HIBP response body must be read while the request timeout is active");
+  includes(checker, "clearTimeout(timeout)", "HIBP timeout must always be cleared after request and body processing");
+  includes(checker, "throw new Error(\"PASSWORD_CHECK_UNAVAILABLE\")", "Unavailable breach checks must fail closed");
+});
