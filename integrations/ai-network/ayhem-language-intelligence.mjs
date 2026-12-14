@@ -31,7 +31,7 @@ const LATIN_HINTS = [
   ["en",/\b(?:the|and|you|what|how|why|please|hello|thanks|with|for)\b/iu],
 ];
 export function detectAyhemExplicitLanguagePreference(input){
-  const value=typeof input==="string"?normalize(input).replace(/\\s+/gu,""):"";
+  const value=typeof input==="string"?normalize(input).replace(/\s+/gu,""):"";
   if(!value)return null;
   const rules=[
     ["ar",/^(?:كلمنيبالعربية|تحدثبالعربية|باللغةالعربية|بالعربية|عربي|العربية|speakarabic)$/u],
