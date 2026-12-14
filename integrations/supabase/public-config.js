@@ -5,5 +5,6 @@
  */
 window.AYHEM_SUPABASE = Object.freeze({
   url: "https://qmasgqvfnjlticwmovpn.supabase.co",
-  anonKey: "sb_publishable_GB0GnqMhdTWnQTsTfL--AQ_boZuXaH3"
+  anonKey: "sb_publishable_GB0GnqMhdTWnQTsTfL--AQ_boZuXaH3",
+  turnstileSiteKey: "" // Public Cloudflare Turnstile site key; configure before enabling CAPTCHA in Supabase.
 });
