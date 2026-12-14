@@ -21,12 +21,12 @@ Deno.test("AYHEM identity core: canonical product meaning and provider/company d
     throw new Error("AYHEM name meaning must follow the product identity");
   }
   const groq = getAyhemCoreReply("شركة Groq أين تقع؟") ?? "";
-  if (!groq.includes("Mountain View") || !groq.includes("كاليفورنيا")) {
-    throw new Error("Groq headquarters must be stated accurately");
+  if (!groq.includes("AYHEM") || /Groq|groq/i.test(groq)) {
+    throw new Error("provider details must remain internal to AYHEM");
   }
   const crocs = getAyhemCoreReply("شركة Crocs أين تقع؟") ?? "";
-  if (!crocs.includes("Broomfield") || !crocs.includes("Groq")) {
-    throw new Error("Crocs must be distinguished from Groq");
+  if (!crocs.includes("Crocs") || /Groq|groq/i.test(crocs)) {
+    throw new Error("Crocs reply must not expose internal provider details");
   }
   const location = getAyhemCoreReply("أين أنت؟") ?? "";
   if (location.includes("خوادم AYHEM في Mountain View")) {
