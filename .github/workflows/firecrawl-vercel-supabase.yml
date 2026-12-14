@@ -1,0 +1,29 @@
+name: AYHEM Firecrawl integration gateway
+
+on:
+  pull_request:
+    paths:
+      - "api/integrations/firecrawl.js"
+      - "tests/integrations/firecrawl-gateway.test.cjs"
+      - ".github/workflows/firecrawl-vercel-supabase.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "api/integrations/firecrawl.js"
+      - "tests/integrations/firecrawl-gateway.test.cjs"
+      - ".github/workflows/firecrawl-vercel-supabase.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gateway-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run gateway security tests
+        run: node --test tests/integrations/firecrawl-gateway.test.cjs
