@@ -85,7 +85,7 @@ function renderSession(session) {
 
 async function initializeAuth() {
   try {
-    await initializeAyhemCaptcha();
+    await initializeAyhemCaptcha().catch(() => { showStatus("تعذر تحميل اختبار الحماية الآلية. لا يمكن تنفيذ عمليات الحساب دون إكماله."); });
     const client = getAyhemSupabaseClient();
     client.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
@@ -140,10 +140,11 @@ form?.addEventListener("submit", async event => {
   if (submit) submit.disabled = true;
   showStatus(signupMode ? "جارٍ إنشاء حساب AYHEM..." : "جارٍ التحقق من بيانات الدخول...");
   try {
-    const captchaToken = await getAyhemCaptchaToken();
+    let captchaToken = null;
     if (signupMode) {
       showStatus("جارٍ فحص كلمة المرور مقابل قاعدة كلمات المرور المسرّبة...");
       await assertPasswordNotPwned(password);
+      captchaToken = await getAyhemCaptchaToken();
       showStatus("كلمة المرور اجتازت الفحص. جارٍ إنشاء الحساب...");
       const data = await signUpAyhem(email, password, captchaToken);
       if (byId("authPassword")) byId("authPassword").value = "";
@@ -163,6 +164,7 @@ form?.addEventListener("submit", async event => {
         showStatus("تم إرسال طلب إنشاء الحساب. افحص بريدك الإلكتروني واضغط رابط التأكيد، ثم سجّل الدخول من هنا. إذا لم تجد الرسالة فتحقق من البريد غير المرغوب فيه.");
       }
     } else {
+      captchaToken = await getAyhemCaptchaToken();
       await signInAyhem(email, password, captchaToken);
       if (byId("authPassword")) byId("authPassword").value = "";
     }
