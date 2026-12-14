@@ -103,7 +103,7 @@ export function parseAyhemConfirmPreviousFactSave(prompt, conversationTurns = []
   for (const turn of conversationTurns.slice(-12)) {
     if (turn?.role !== "user" || typeof turn.content !== "string") continue;
     const value = turn.content.trim().replace(/[.!؟?،,؛;:]+$/u, "").trim();
-    const named = value.match(/^(?:أنا\\s+)?اسمي\\s+([\\p{L}][\\p{L}\\s.'’-]{0,60})$/u);
+    const named = value.match(/^(?:(?:أنا|انا)\\s+)?اسمي\\s+([\\p{L}][\\p{L}\\s.'’-]{0,60})$/u);
     if (named?.[1]) { name = named[1].trim(); continue; }
     if (name && /^[\\p{L}][\\p{L}\\s.'’-]{1,60}$/u.test(value) && value.split(/\\s+/u).length <= 4) name = value;
   }
