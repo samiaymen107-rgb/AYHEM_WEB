@@ -70,6 +70,8 @@ function showStatus(message) {
 function renderSession(session) {
   const signedIn = Boolean(session?.user);
   if (form) form.hidden = signedIn || recoveryMode;
+  const captchaContainer = byId("ayhemTurnstile");
+  if (captchaContainer) captchaContainer.hidden = signedIn || recoveryMode;
   if (recoveryForm) recoveryForm.hidden = !recoveryMode;
   if (signupConfirmWrap) signupConfirmWrap.hidden = !signupMode;
   if (forgotButton) forgotButton.hidden = signupMode;
@@ -173,7 +175,11 @@ form?.addEventListener("submit", async event => {
       ? "كلمة المرور ظهرت في تسريبات معروفة. اختر كلمة مرور مختلفة تماماً."
       : error?.message === "PASSWORD_CHECK_UNAVAILABLE"
         ? "تعذر الاتصال بخدمة فحص التسريبات. لم نكمل العملية؛ حاول لاحقاً."
-        : (error?.message || "تحقق من البيانات وحاول مجدداً.");
+        : error?.message === "CAPTCHA_REQUIRED"
+          ? "أكمل اختبار التحقق من أنك مستخدم حقيقي ثم أعد المحاولة."
+          : error?.message === "CAPTCHA_UNAVAILABLE"
+            ? "خدمة التحقق الأمني غير متاحة حالياً. لم نكمل العملية."
+            : (error?.message || "تحقق من البيانات وحاول مجدداً.");
     showStatus((signupMode ? "تعذر إنشاء الحساب: " : "فشل تسجيل الدخول: ") + message);
   } finally {
     resetAyhemCaptcha();
@@ -212,7 +218,8 @@ forgotButton?.addEventListener("click", async () => {
     const rateLimited = error?.status === 429 ||
       /rate.?limit|over_email_send_rate_limit/i.test(String(error?.code || "") + " " + String(error?.message || ""));
     if (!rateLimited) clearRecoveryAttemptTimestamp(email, attemptTimestamp);
-    showStatus("تعذر إرسال طلب الاستعادة: " + (error?.message || "خطأ غير معروف"));
+    const message = error?.message === "CAPTCHA_REQUIRED" ? "أكمل اختبار التحقق الأمني ثم أعد المحاولة." : error?.message === "CAPTCHA_UNAVAILABLE" ? "خدمة التحقق الأمني غير متاحة حالياً." : (error?.message || "خطأ غير معروف");
+    showStatus("تعذر إرسال طلب الاستعادة: " + message);
   } finally {
     resetAyhemCaptcha();
     recoveryRequestInFlight = false;
