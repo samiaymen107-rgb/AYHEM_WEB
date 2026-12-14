@@ -17,7 +17,6 @@ export const LOCALES = Object.freeze({
   ja: { label: "日本語", nativeName: "日本語", dir: "ltr", status: "planned" },
   ko: { label: "한국어", nativeName: "한국어", dir: "ltr", status: "planned" },
   hi: { label: "हिन्दी", nativeName: "हिन्दी", dir: "ltr", status: "planned" },
-  ur: { label: "اردو", nativeName: "اردو", dir: "rtl", status: "planned" },
   fa: { label: "فارسی", nativeName: "فارسی", dir: "rtl", status: "planned" },
   he: { label: "עברית", nativeName: "עברית", dir: "rtl", status: "planned" },
   id: { label: "Bahasa Indonesia", nativeName: "Bahasa Indonesia", dir: "ltr", status: "planned" },

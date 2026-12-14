@@ -28,3 +28,19 @@ test("universal instruction builder bounds task and context",()=>{
   assert.match(prompt,/en-GB/);
   assert.match(prompt,/Output: code/);
 });
+
+test("Arabic script always resolves to Arabic and Urdu is not a supported output",()=>{
+  assert.equal(detectAyhemLanguage("أنا اسمي أيمن").language,"ar");
+  assert.equal(detectAyhemLanguage("من أنت ومن مطورك؟").language,"ar");
+  assert.equal(detectAyhemLanguage("ايمن سامي").language,"ar");
+  assert.notEqual(detectAyhemLanguage("آپ کا نام ایمن ہے").language,"ur");
+});
+test("ambiguous short messages retain the previous conversation language",()=>{
+  const previous=detectAyhemLanguage("أنا أتحدث بالعربية");
+  assert.equal(detectAyhemLanguage("???",previous).language,"ar");
+});
+
+test("language instruction explicitly excludes Urdu",()=>{
+  const prompt=buildAyhemLanguageContext({language:"ar",dialect:"ar-und",confidence:0.92});
+  assert.match(prompt,/Urdu is not supported/);
+});

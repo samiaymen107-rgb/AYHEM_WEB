@@ -83,6 +83,12 @@ export function getAyhemCoreReply(input: string): string | null {
   if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
     return "مؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
   }
+  if (/(?:هلانت(?:شركة|شركه)|انت(?:شركة|شركه)(?:بيانات|معلومات)|شركةبيانات|data company|areyouadata)/iu.test(normalized)) {
+    return "أنا AYHEM، مساعد ذكاء اصطناعي رقمي. لست شركة بيانات؛ أنا تطبيق مساعد يعتمد على نماذج ذكاء اصطناعي وخدمات تقنية، وقد يستخدم مصادر بيانات مرخّصة أو متاحة وفق شروطها عند الحاجة.";
+  }
+  if (/(?:من(?:ينشئ|ينشأ|خلق|اخترع)(?:اللغة|اللغات)|منشأ(?:اللغة|اللغات)|اصل(?:اللغة|اللغات)|whocreatedlanguage)/iu.test(normalized)) {
+    return "اللغات لا ينشئها مطوّر تطبيق واحد؛ فهي تنشأ وتتطور عبر التاريخ داخل المجتمعات البشرية. أما AYHEM فيستخدم نماذج لغوية لفهم النصوص والرد عليها.";
+  }
   if (/(?:من(?:هو|انت)|عرفبنفسك|ماهيهويتك|whoareyou|whatisyourname)/u.test(normalized)) {
     return "أنا أيهم AYHEM، المساعد الرقمي العربي.";
   }

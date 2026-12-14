@@ -51,3 +51,12 @@ Deno.test("AYHEM language core: greetings and explicit language requests use the
     throw new Error("Persian language request must receive a Persian reply");
   }
 });
+
+Deno.test("AYHEM explains that it is an AI assistant, not a data company",()=>{
+ const reply=getAyhemCoreReply("هل أنت شركة بيانات أم ذكاء اصطناعي كمساعد فقط؟")??"";
+ if(!reply.includes("مساعد ذكاء اصطناعي")||!reply.includes("لست شركة بيانات")) throw new Error("assistant identity distinction missing");
+});
+Deno.test("AYHEM explains language origins accurately",()=>{
+ const reply=getAyhemCoreReply("من ينشئ اللغة؟")??"";
+ if(!reply.includes("اللغات لا ينشئها مطوّر تطبيق واحد")) throw new Error("language origin answer missing");
+});
