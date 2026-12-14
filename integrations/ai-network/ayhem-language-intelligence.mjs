@@ -31,7 +31,7 @@ const LATIN_HINTS = [
   ["en",/\b(?:the|and|you|what|how|why|please|hello|thanks|with|for)\b/iu],
 ];
 export function detectAyhemExplicitLanguagePreference(input){
-  const value=typeof input==="string"?normalize(input):"";
+  const value=typeof input==="string"?normalize(input).replace(/\\s+/gu,""):"";
   if(!value)return null;
   const rules=[
     ["ar",/^(?:كلمنيبالعربية|تحدثبالعربية|باللغةالعربية|بالعربية|عربي|العربية|speakarabic)$/u],
@@ -64,7 +64,7 @@ export function detectAyhemLanguage(input, previousProfile = null){
   const normalized=normalize(text);
   const arabicDialect=DIALECT_RULES.map(rule=>({rule,hits:(normalized.match(new RegExp(rule.words.source,"gu"))||[]).length})).sort((x,y)=>y.hits-x.hits)[0];
   if(arabicDialect?.hits>0) return Object.freeze({language:"ar",dialect:arabicDialect.rule.dialect,confidence:Math.min(0.97,0.76+arabicDialect.hits*0.07),method:"lexical-heuristic"});
-  if(/[\\u0600-\\u06ff]/u.test(text)) return Object.freeze({language:"ar",dialect:"ar-und",confidence:0.92,method:"arabic-script-default"});
+  if(/[\u0600-\u06ff]/u.test(text)) return Object.freeze({language:"ar",dialect:"ar-und",confidence:0.92,method:"arabic-script-default"});
   const script=LANGUAGE_RULES.find(rule=>rule.pattern.test(text));
   if(script) return Object.freeze({language:script.language,dialect:script.language,confidence:script.weight,method:"script-heuristic"});
   const latin=LATIN_HINTS.map(([language,pattern])=>({language,hits:(normalized.match(new RegExp(pattern.source,"giu"))||[]).length})).sort((x,y)=>y.hits-x.hits)[0];
