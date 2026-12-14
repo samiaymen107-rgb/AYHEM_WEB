@@ -79,8 +79,7 @@ export function getAyhemCoreReply(input: string): string | null {
     return "أهلاً وسهلاً بك.";
   }
 
-  // Identity and project facts are deterministic to prevent contradictory model guesses.
-  // Handle combined identity questions before the individual founder/developer intents.
+  // Deterministic identity replies: handle combined questions first and preserve the founder's exact spelling.
   if (/(?:منانتومن(?:هو|هوا)?(?:مطورك|مؤسسك|اسسك)|من(?:هو|هوا)?(?:مطورك|مؤسسك|اسسك).*(?:منانت|منهوانت))/iu.test(normalized)) {
     return "أنا أيهم AYHEM، المساعد الرقمي العربي، ومؤسس ومطوّر مشروع AYHEM هو أيمن سامي - Aymen Sami.";
   }
