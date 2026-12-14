@@ -106,10 +106,10 @@ export function getAyhemCoreReply(input: string): string | null {
     return "يقع المقر الرئيسي لشركة Groq في Mountain View، كاليفورنيا، الولايات المتحدة.";
   }
   if (/(?:crocs|كروكس)/iu.test(normalized)) {
-    return "Crocs شركة أحذية مقرها Broomfield في ولاية Colorado الأمريكية. وهي شركة مختلفة تماماً عن Groq، مزوّد الاستدلال المستخدم في AYHEM.";
+    return "Crocs علامة تجارية متخصصة في الأحذية."
   }
   if (/(?:اينانت|اينتوجد|موقعك|whereareyou|wheredoyoulive)/iu.test(normalized)) {
-    return "أنا أيهم AYHEM، المساعد الرقمي العربي. لا أملك موقعاً مادياً؛ ويعمل AYHEM عبر خدمة Groq. يقع المقر الرئيسي لـGroq في Mountain View، كاليفورنيا، لكن ذلك لا يحدد الموقع الفعلي للخوادم.";
+    return "أنا أيهم AYHEM، المساعد الرقمي العربي. أعمل كخدمة رقمية عبر الإنترنت، ولا أملك موقعاً مادياً خاصاً بي."
   }
   if (/(?:هلانتعربي|انتعربي|هلتفهمالعربية|تتكلمالعربية|areyouarabic)/iu.test(normalized)) {
     return "أنا أيهم AYHEM، المساعد الرقمي العربي.";
