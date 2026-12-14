@@ -23,7 +23,7 @@ The registry does not yet alter the live site or app, and planned locales are no
 
 ## Candidate expansion set
 
-The registry includes candidates across Europe, Africa, Asia and RTL scripts, including Spanish, Portuguese, German, Italian, Turkish, Russian, Simplified Chinese, Japanese, Korean, Hindi, Urdu, Persian, Hebrew, Indonesian, Swahili, Hausa, Amharic, Yoruba, Igbo, Bengali, Tamil, Thai and Vietnamese.
+The registry includes candidates across Europe, Africa, Asia and RTL scripts, including Spanish, Portuguese, German, Italian, Turkish, Russian, Simplified Chinese, Japanese, Korean, Hindi, Persian, Hebrew, Indonesian, Swahili, Hausa, Amharic, Yoruba, Igbo, Bengali, Tamil, Thai and Vietnamese.
 
 Candidate inclusion does not imply translation quality, model proficiency, or release support.
 
