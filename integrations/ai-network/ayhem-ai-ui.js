@@ -92,6 +92,24 @@ export function parseAyhemConfirmPreviousFactSave(prompt, conversationTurns = []
   return confirmedName ? "اسم المستخدم: " + confirmedName : null;
 }
 
+/** Save a recent self-identification only after a direct user confirmation. */
+export function parseAyhemConfirmPreviousFactSave(prompt, conversationTurns = []) {
+  if (typeof prompt !== "string" || !Array.isArray(conversationTurns)) return null;
+  const command = prompt.toLocaleLowerCase("ar").normalize("NFKC")
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/gu, "")
+    .replace(/[أإآ]/gu, "ا").replace(/[؟?!！،,؛;:.\\sـ]/gu, "");
+  if (!/^(?:ثبت(?:هذا|هذه|ذلك)|احفظ(?:هذا|هذه)|تذكر(?:هذا|هذه)|rememberthis|savethis)$/u.test(command)) return null;
+  let name = "";
+  for (const turn of conversationTurns.slice(-12)) {
+    if (turn?.role !== "user" || typeof turn.content !== "string") continue;
+    const value = turn.content.trim().replace(/[.!؟?،,؛;:]+$/u, "").trim();
+    const named = value.match(/^(?:أنا\\s+)?اسمي\\s+([\\p{L}][\\p{L}\\s.'’-]{0,60})$/u);
+    if (named?.[1]) { name = named[1].trim(); continue; }
+    if (name && /^[\\p{L}][\\p{L}\\s.'’-]{1,60}$/u.test(value) && value.split(/\\s+/u).length <= 4) name = value;
+  }
+  return name ? "اسم المستخدم: " + name : null;
+}
+
 export function parseAyhemExplicitMemorySave(prompt) {
   if (typeof prompt !== "string") return null;
   const value = prompt.trim();
@@ -597,6 +615,18 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
         input.value = "";
         return;
       }
+      const confirmedPreviousFact = parseAyhemConfirmPreviousFactSave(prompt, shortTermTurns);
+      if (confirmedPreviousFact) {
+        if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
+        const saved = await client.saveMemory(confirmedPreviousFact, ["user-memory", "explicit-save", "identity"]);
+        renderAyhemAssistantMessage(output, "تم تثبيت المعلومة في الذاكرة السحابية بعد تأكيدك.\\n\\n" + saved.content, documentRef);
+        scrollConversationToLatest();
+        status.textContent = "تأكيد من قاعدة البيانات: تم حفظ المعلومة الشخصية في ذاكرة هذا الحساب.";
+        feedbackPanel.hidden = true;
+        reasoningPanel.hidden = true;
+        input.value = "";
+        return;
+      }
       const explicitMemory = parseAyhemExplicitMemorySave(prompt);
       if (explicitMemory) {
         if (typeof client.saveMemory !== "function") throw new Error("cloud_memory_save_unavailable");
@@ -611,7 +641,9 @@ export async function mountAyhemAIUI({ documentRef = globalThis.document, client
       }
       const reasoningPlan = createAyhemReasoningPlan(prompt);
       await showThinkingStage("٢/٥ — استرجاع الذاكرة والسياق المرتبط…");
-      const languageProfile = detectAyhemLanguage(prompt);
+      const previousLanguageTurn = [...shortTermTurns].reverse().find(turn => turn.role === "user");
+      const previousLanguageProfile = previousLanguageTurn ? detectAyhemLanguage(previousLanguageTurn.content) : null;
+      const languageProfile = detectAyhemLanguage(prompt, previousLanguageProfile);
       const languageContext = buildAyhemLanguageContext(languageProfile);
       const universalInstruction = buildAyhemUniversalInstructionPrompt({
         task: "Answer the user's current request accurately",
