@@ -64,12 +64,12 @@ jobs:
           cat > "$RUNNER_TEMP/pg-client/psql" <<'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
-          exec docker run --rm --network host -e PGPASSWORD="${PGPASSWORD:-}" postgres:17 psql "$@"
+          exec docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" -e PGPASSWORD="${PGPASSWORD:-}" postgres:17 psql "$@"
           EOF
           cat > "$RUNNER_TEMP/pg-client/createdb" <<'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
-          exec docker run --rm --network host -e PGPASSWORD="${PGPASSWORD:-}" postgres:17 createdb "$@"
+          exec docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" -e PGPASSWORD="${PGPASSWORD:-}" postgres:17 createdb "$@"
           EOF
           chmod +x "$RUNNER_TEMP/pg-client/psql" "$RUNNER_TEMP/pg-client/createdb"
           echo "$RUNNER_TEMP/pg-client" >> "$GITHUB_PATH"
