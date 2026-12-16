@@ -151,7 +151,8 @@ test("shows server-verified routing and request trace metadata when available", 
   });
   documentRef.elements.aiPrompt.value = "حلل هذا النظام";
   await documentRef.elements.aiSendBtn.handlers.click();
-  assert.match(documentRef.elements.aiConnectionStatus.textContent, /AYHEM/);\n  assert.doesNotMatch(documentRef.elements.aiConnectionStatus.textContent, /Groq|groq/);
+  assert.match(documentRef.elements.aiConnectionStatus.textContent, /AYHEM/);
+  assert.doesNotMatch(documentRef.elements.aiConnectionStatus.textContent, /Groq|groq/);
   assert.match(documentRef.elements.aiConnectionStatus.textContent, /Router: Strong → openai\/gpt-oss-120b/);
   assert.match(documentRef.elements.aiConnectionStatus.textContent, /123e4567-e89b-12d3-a456-426614174000/);
   assert.match(documentRef.elements.aiConnectionStatus.textContent, /بوابة AI لا تحفظ الذاكرة طويلة الأمد/);
