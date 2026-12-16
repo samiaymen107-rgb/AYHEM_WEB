@@ -57,8 +57,22 @@ jobs:
           deno-version: v2.x
       - name: Run Supabase security contract tests
         run: deno test --allow-env --allow-read=index.html,AYHEM_MASTER_ORCHESTRATOR.js,supabase/functions,supabase/migrations,integrations/supabase,integrations/ai-network,native-android supabase/tests/contract.test.ts integrations/supabase/ayhem-finance-data.test.js supabase/functions/tests/edge-handlers.integration.test.ts supabase/functions/tests/account-deletion.test.ts supabase/functions/tests/identity-language-core.test.ts
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - name: Prepare PostgreSQL client from the existing service image
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pg-client"
+          cat > "$RUNNER_TEMP/pg-client/psql" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --network host -e PGPASSWORD="${PGPASSWORD:-}" postgres:17 psql "$@"
+          EOF
+          cat > "$RUNNER_TEMP/pg-client/createdb" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --network host -e PGPASSWORD="${PGPASSWORD:-}" postgres:17 createdb "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/pg-client/psql" "$RUNNER_TEMP/pg-client/createdb"
+          echo "$RUNNER_TEMP/pg-client" >> "$GITHUB_PATH"
       - name: Run isolated PostgreSQL quota integration tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ayhem_contract
