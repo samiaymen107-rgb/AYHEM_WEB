@@ -10,12 +10,16 @@ function response(status, payload) {
 function makeBff(fetchImpl) {
   return createAyhemNonprodBff({ linkUrl: "https://link.example.test", linkToken, clientToken, fetchImpl });
 }
+function request(method, url, headers = {}, body = "") {
+  return {
+    method, url, headers,
+    async *[Symbol.asyncIterator]() { if (body) yield Buffer.from(body); }
+  };
+}
 test("requires an authenticated non-production client token", async () => {
   let calls = 0;
   const handler = makeBff(async () => { calls++; return response(200, {}); });
-  const req = new Request("http://localhost/api/v1/cognition/assess-evidence", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ evidence: [] })
-  });
+  const req = request("POST", "/api/v1/cognition/assess-evidence", { "content-type": "application/json" }, JSON.stringify({ evidence: [] }));
   const res = { writeHead(status) { this.status = status; }, end(body) { this.body = body; } };
   await handler(req, res);
   assert.equal(res.status, 401);
@@ -27,14 +31,10 @@ test("routes a memory append through LINK with explicit tenant and subject scope
     captured = { url: String(url), options, payload: JSON.parse(options.body) };
     return response(200, { status: 201, data: { record_id: "synthetic-memory-001" }, traceId });
   });
-  const req = new Request("http://localhost/api/v1/memory/records", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${clientToken}`, "content-type": "application/json",
-      "idempotency-key": "web-memory-write-001", "x-trace-id": traceId
-    },
-    body: JSON.stringify({ record_type: "fact", source: { kind: "user_input", reference: "test" }, payload: { evidence: [] } })
-  });
+  const req = request("POST", "/api/v1/memory/records", {
+    authorization: `Bearer ${clientToken}`, "content-type": "application/json",
+    "idempotency-key": "web-memory-write-001", "x-trace-id": traceId
+  }, JSON.stringify({ record_type: "fact", source: { kind: "user_input", reference: "test" }, payload: { evidence: [{ id: "e1", statement: "synthetic" }] } }));
   const res = { writeHead(status) { this.status = status; }, end(body) { this.body = body; } };
   await handler(req, res);
   assert.equal(res.status, 201);
@@ -48,11 +48,9 @@ test("routes cognition requests without exposing a tenant token in transport met
     captured = { url: String(url), options, payload: JSON.parse(options.body) };
     return response(200, { status: 200, data: { assessment: { evidence_basis: "direct_or_cited" } }, traceId });
   });
-  const req = new Request("http://localhost/api/v1/cognition/assess-evidence", {
-    method: "POST",
-    headers: { authorization: `Bearer ${clientToken}`, "content-type": "application/json", "x-trace-id": traceId },
-    body: JSON.stringify({ evidence: [{ id: "e1", statement: "synthetic" }] })
-  });
+  const req = request("POST", "/api/v1/cognition/assess-evidence", {
+    authorization: `Bearer ${clientToken}`, "content-type": "application/json", "x-trace-id": traceId
+  }, JSON.stringify({ evidence: [{ id: "e1", statement: "synthetic" }] }));
   const res = { writeHead(status) { this.status = status; }, end(body) { this.body = body; } };
   await handler(req, res);
   assert.equal(res.status, 200);
