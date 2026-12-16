@@ -50,6 +50,10 @@ export function createAyhemNonprodBff({
     if (response.status >= 300 && response.status < 400) throw new Error("link_redirect_blocked");
     const result = await response.json();
     if (!response.ok || !result || !Number.isInteger(result.status) || result.status < 100 || result.status > 599) {
+      console.warn("AYHEM_WEB_LINK_UPSTREAM_ERROR", JSON.stringify({
+        status: response.status, code: result?.code ?? null,
+        upstreamStatus: result?.status ?? null, upstreamCode: result?.data?.code ?? null
+      }));
       throw Object.assign(new Error("link_upstream_unavailable"), { status: 502 });
     }
     return result;
@@ -102,6 +106,9 @@ export function createAyhemNonprodBff({
       return send(res, upstream.status, upstream.data);
     } catch (error) {
       const status = Number.isInteger(error?.status) ? error.status : 502;
+      console.warn("AYHEM_WEB_BFF_ERROR", JSON.stringify({
+        status, name: error?.name ?? "Error", message: error?.message ?? "unknown"
+      }));
       return send(res, status, { code: status === 502 ? "UPSTREAM_UNAVAILABLE" : "REQUEST_FAILED" });
     }
   };
