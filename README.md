@@ -105,3 +105,11 @@
 | الإصدار | التاريخ | التغيير |
 |:--|:--|:--|
 | 3.1 | 2026-11-21 | إضافة تعليمات المؤسس الدائمة، والتقارير المرحلية، وقياس التقدم بالأدلة، وتوثيق التفويض في الدمج الروتيني |
+
+## AYHEM platform identity and integration
+
+**AYHEM_WEB is the user-facing application of one unified AYHEM platform**, not a separate product. It integrates with the parent architecture and the specialized MEMORY, COGNITION, AUTONOMY, GUARD, and LINK repositories through documented, versioned boundaries. The presentation website is a supporting surface in the same platform family.
+
+See the canonical [AYHEM Unified Platform Lineage and Architecture](https://github.com/samiaymen107-rgb/AYHEM/blob/main/docs/AYHEM_UNIFIED_PLATFORM_LINEAGE_V1.md) and the [eight-repository integration graph and evidence status](docs/architecture/AYHEM_EIGHT_REPOSITORY_INTEGRATION_GRAPH_V1.md).
+
+The integration graph and local adapters are not proof of deployed cross-service connectivity. See the graph's validation boundary and the CI tests before making runtime claims.
