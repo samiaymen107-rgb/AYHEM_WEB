@@ -8,6 +8,7 @@ on:
       - "docs/governance/**"
       - "docs/operations/**"
       - "README.md"
+      - "index.html"
       - "tools/validate-governance.mjs"
       - ".github/workflows/ayhem-governance-tests.yml"
   push:
@@ -16,6 +17,7 @@ on:
       - "docs/governance/**"
       - "docs/operations/**"
       - "README.md"
+      - "index.html"
       - "tools/validate-governance.mjs"
 
 permissions:
