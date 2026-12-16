@@ -45,7 +45,7 @@ export function createAyhemNonprodBff({
       body: JSON.stringify({
         serviceId, path, method, body, traceId, idempotencyKey, credentialContext
       }),
-      signal: AbortSignal.timeout(7000)
+      signal: AbortSignal.timeout(27000)
     });
     if (response.status >= 300 && response.status < 400) throw new Error("link_redirect_blocked");
     const result = await response.json();
