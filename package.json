@@ -16,5 +16,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2"
-  }
+  },
+  "type": "module"
 }
