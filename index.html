@@ -556,6 +556,7 @@ body{background:radial-gradient(ellipse at 50% -15%,rgba(37,112,190,.24),transpa
           <button class="secondary" id="memoryLoadBtn" type="button" disabled>عرض الذاكرة السحابية</button>
           <button class="primary" id="memoryRoundTripBtn" type="button" disabled>اختبار الحفظ والاسترجاع (سجل تجريبي)</button>
           <button class="secondary" id="memoryIsolationBtn" type="button" disabled>فحص الجلسة والعزل (قراءة فقط)</button>
+          <button class="secondary" id="memoryVercelGatewayBtn" type="button" disabled>اختبار اتصال Vercel ↔ Render (سجل اصطناعي)</button>
         </div>
       </details>
       <div class="actions memory-search">
@@ -673,5 +674,6 @@ navigate("ai");
 <script type="module" src="./integrations/supabase/ayhem-account-deletion.js?v=20261129-account-delete"></script>
 <script type="module" src="./integrations/supabase/ayhem-memory-ui.js?v=20261126-knowledge2"></script>
 <script type="module" src="./integrations/supabase/ayhem-file-library.js?v=20261126-scanned-pdf1"></script>
+<script type="module" src="./integrations/ai-network/ayhem-nonprod-gateway-ui.js?v=20261217-preview-proxy1"></script>
 <script type="module" src="./integrations/ai-network/ayhem-ai-ui.js?v=20261202-sentence-stream1"></script>
 </body></html>

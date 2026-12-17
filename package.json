@@ -7,7 +7,9 @@
     "android:prepare": "node scripts/prepare-web.mjs",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
-    "android:build": "npm run android:prepare && cap sync android"
+    "android:build": "npm run android:prepare && cap sync android",
+    "start:nonprod": "node api/nonprod-server.js",
+    "test:preview-gateway": "node --test tests/preview-gateway.test.js"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",
@@ -15,5 +17,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2"
-  }
+  },
+  "type": "module"
 }
