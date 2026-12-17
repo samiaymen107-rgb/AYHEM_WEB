@@ -30,7 +30,7 @@ server.listen(port, "0.0.0.0", () => {
           uncertainty: "synthetic-only"
         }
       }),
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(55000)
     });
     const memory = await memoryResponse.json();
     if (!memoryResponse.ok || !memory?.record?.record_id) {
@@ -45,7 +45,7 @@ server.listen(port, "0.0.0.0", () => {
         "x-trace-id": traceId
       },
       body: JSON.stringify({ record_ids: [memory.record.record_id] }),
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(55000)
     });
     const cognition = await cognitionResponse.json();
     if (!cognitionResponse.ok) {
