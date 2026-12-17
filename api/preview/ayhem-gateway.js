@@ -36,7 +36,7 @@ async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-function allowedOperation(body) {
+export function allowedOperation(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   if (body.operation === "memory.append") {
     const payload = body.payload;
