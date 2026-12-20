@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AYHEM Auth Test</title></head>
+<body style="font-family:sans-serif;padding:20px">
+<h2>تجربة دخول AYHEM</h2>
+<input id="email" type="email" placeholder="الإيميل" style="display:block;width:100%;padding:12px;margin:8px 0">
+<input id="pass" type="password" placeholder="كلمة السر" style="display:block;width:100%;padding:12px;margin:8px 0">
+<button onclick="login()" style="padding:12px 24px">دخول</button>
+<pre id="out" style="white-space:pre-wrap;background:#f2f2f2;padding:12px"></pre>
+<script>
+const AUTH = "https://ep-muddy-violet-bg2u5x4a.neonauth.c-9.eu-central-1.aws.neon.tech/ayhem_test/auth";
+async function login(){
+  const out = document.getElementById('out');
+  out.textContent = "جاري الدخول...";
+  try{
+    const r = await fetch(AUTH + "/sign-in/email", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      credentials: "include",
+      body: JSON.stringify({
+        email: document.getElementById('email').value,
+        password: document.getElementById('pass').value
+      })
+    });
+    out.textContent = "الحالة: " + r.status + "\n" + (await r.text());
+  }catch(e){ out.textContent = "خطأ: " + e.message; }
+}
+</script>
+</body></html>
