@@ -4,14 +4,22 @@ on:
   pull_request:
     paths:
       - "api/integrations/firecrawl.js"
+      - "api/integrations/firecrawl-scrape.js"
       - "tests/integrations/firecrawl-gateway.test.cjs"
+      - "tests/integrations/firecrawl-scrape.test.cjs"
+      - "docs/integrations/FIRECRAWL-VERCEL-SUPABASE.md"
+      - "package.json"
       - ".github/workflows/firecrawl-vercel-supabase.yml"
   push:
     branches:
       - main
     paths:
       - "api/integrations/firecrawl.js"
+      - "api/integrations/firecrawl-scrape.js"
       - "tests/integrations/firecrawl-gateway.test.cjs"
+      - "tests/integrations/firecrawl-scrape.test.cjs"
+      - "docs/integrations/FIRECRAWL-VERCEL-SUPABASE.md"
+      - "package.json"
       - ".github/workflows/firecrawl-vercel-supabase.yml"
 
 permissions:
@@ -26,4 +34,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run gateway security tests
-        run: node --test tests/integrations/firecrawl-gateway.test.cjs
+        run: npm run test:firecrawl-gateway
