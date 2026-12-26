@@ -9,7 +9,8 @@
     "android:sync": "cap sync android",
     "android:build": "npm run android:prepare && cap sync android",
     "start:nonprod": "node api/nonprod-server.js",
-    "test:preview-gateway": "node --test tests/preview-gateway.test.js"
+    "test:preview-gateway": "node --test tests/preview-gateway.test.js",
+    "test:firecrawl-gateway": "node --test tests/integrations/firecrawl-gateway.test.cjs tests/integrations/firecrawl-scrape.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",
