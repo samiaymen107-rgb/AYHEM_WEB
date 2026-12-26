@@ -3,6 +3,7 @@ name: AYHEM Firecrawl integration gateway
 on:
   pull_request:
     paths:
+      - "api/integrations/package.json"
       - "api/integrations/firecrawl.js"
       - "api/integrations/firecrawl-scrape.js"
       - "tests/integrations/firecrawl-gateway.test.cjs"
@@ -14,6 +15,7 @@ on:
     branches:
       - main
     paths:
+      - "api/integrations/package.json"
       - "api/integrations/firecrawl.js"
       - "api/integrations/firecrawl-scrape.js"
       - "tests/integrations/firecrawl-gateway.test.cjs"
