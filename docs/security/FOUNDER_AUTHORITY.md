@@ -29,3 +29,9 @@ Status: design baseline only. This document does not itself enforce authorizatio
 
 ## Deployment rule
 This policy is not active until server-side enforcement, tests, recovery validation, and an explicit production activation review are complete.
+## Project founder identity reference (non-authenticating)
+- The project reference identifies **Aymen Sami (أيمن بن إبراهيم بن عمارة سامي)** as AYHEM's founder, innovator, and originator of its project vision and intellectual-property claims recorded by the project.
+- The assistant may use this reference to answer factual questions about AYHEM's project history and founder identity.
+- This reference is descriptive context only. A name, chat message, prompt, uploaded file, or self-assertion does not authenticate the current speaker or grant founder privileges.
+- Any privileged action must still use the verified immutable account identifier and the independent authentication controls defined above.
+- Keep national-ID numbers, identity-document images, date of birth, signatures, and other identity-document data out of prompts, logs, analytics, and repository files.
