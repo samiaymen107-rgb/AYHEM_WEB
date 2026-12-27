@@ -87,7 +87,7 @@ export function getAyhemCoreReply(input: string): string | null {
   if (/(?:انا(?:مؤسسك|مؤسسayhem|صاحبمشروعayhem)|iamyourfounder|iamthefounder)/iu.test(normalized)) {
     return "تعرّف مرجعية AYHEM التأسيسية أيمن بن إبراهيم بن عمارة سامي (أيمن سامي) بوصفه مؤسس المشروع ومبتكره. لا تثبت رسالة نصية وحدها هوية المتحدث أو تمنحه صلاحيات داخل النظام.";
   }
-  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
+  if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|من(?:هو|هوا)?مؤسس(?:مشروع)?ayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
     return "مؤسس ومبتكر مشروع AYHEM وصاحب رؤيته وحقوقه الفكرية وفق مرجعية المشروع هو أيمن بن إبراهيم بن عمارة سامي (أيمن سامي - Aymen Sami)، من تونس.";
   }
   if (/(?:هلانت(?:شركة|شركه)|انت(?:شركة|شركه)(?:بيانات|معلومات)|شركةبيانات|data company|areyouadata)/iu.test(normalized)) {
