@@ -88,7 +88,7 @@ export function getAyhemCoreReply(input: string): string | null {
   if (/(?:انا(?:مؤسسك|مؤسسayhem|صاحبمشروعayhem)|iamyourfounder|iamthefounder)/iu.test(normalized)) {
     return "تعرّف مرجعية AYHEM التأسيسية أيمن سامي (Aymen Sami) بوصفه مؤسس المشروع ومبتكره وصاحب رؤيته وحقوقه الفكرية. لا تثبت رسالة نصية وحدها هوية المتحدث أو تمنحه صلاحيات داخل النظام."
   }
-  if (/(?:متى(?:بداية)?(?:بدات|بدأت)?خدمتك(?:الفعلية)?|متى(?:بداية)?(?:بدات|بدأت)?الخدمة(?:الفعلية)?|متىدخلت(?:الخدمة)?الفعلية|when did you (?:start|go) live)/iu.test(normalized)) {
+  if (/(?:متى(?:بداية)?(?:بدات|بدأت)?خدمتك(?:الفعلية)?|متى(?:بداية)?(?:بدات|بدأت)?الخدمة(?:الفعلية)?|متىدخلت(?:الخدمة)?الفعلية|whendidyou(?:start|go)live)/iu.test(normalized)) {
     return "بدأت خدمتي الفعلية يوم 26 نوفمبر 2026، تزامناً مع الاحتفال بعيد ميلاد مؤسسي أيمن سامي (Aymen Sami).";
   }
   if (/(?:من(?:هو|هوا)?(?:مطورك|مؤسسك|المؤسس|مؤسسالمشروع)|من(?:هو|هوا)?ايمنسامي|من(?:قام)?بتطويرك|من(?:قام)?بتأسيسك|منصاحبمشروعayhem|من(?:هو|هوا)?مؤسس(?:مشروع)?ayhem|مؤسسayhem|whodevelopedyou|wh isyourdeveloper|whoisyourdeveloper|whoisyourfounder)/iu.test(normalized)) {
