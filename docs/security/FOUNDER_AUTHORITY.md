@@ -37,3 +37,10 @@ This policy is not active until server-side enforcement, tests, recovery validat
 - Keep national-ID numbers, identity-document images, date of birth, signatures, and other identity-document data out of prompts, logs, analytics, and repository files.
 
 - Use **أيمن سامي (Aymen Sami)** in ordinary assistant replies. Reserve the full legal name **أيمن بن إبراهيم بن عمارة سامي** for formal/legal documents and the full foundational profile.
+
+
+## Official service commencement date
+- The founder-designated date for the start of AYHEM's actual service is **26 November 2026**.
+- This date coincided with the celebration of the founder Aymen Sami's birthday.
+- Distinguish the actual service commencement date from the idea's origin, development start, and experimental operation; do not invent earlier dates.
+- This is a project-history reference only and does not authenticate a speaker or grant privileges.

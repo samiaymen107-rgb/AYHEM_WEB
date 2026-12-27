@@ -82,3 +82,13 @@ Deno.test("AYHEM greetings use Italian and Russian",()=>{
   if(!(getAyhemCoreReply("привет")??"").startsWith("Привет!")) throw new Error("Russian greeting must be answered in Russian");
   if(!(getAyhemCoreReply("salut")??"").startsWith("Bonjour")) throw new Error("French greeting must be answered in French");
 });
+
+
+Deno.test("AYHEM project history: actual service commencement date is deterministic", () => {
+  const expected = "بدأت خدمتي الفعلية يوم 26 نوفمبر 2026، تزامناً مع الاحتفال بعيد ميلاد مؤسسي أيمن سامي (Aymen Sami).";
+  for (const question of ["متى بداية خدمتك الفعلية؟", "متى بدأت خدمتك الفعلية؟", "متى بدأت الخدمة الفعلية؟"]) {
+    if (getAyhemCoreReply(question) !== expected) {
+      throw new Error(`service commencement date must resolve deterministically: ${question}`);
+    }
+  }
+});
