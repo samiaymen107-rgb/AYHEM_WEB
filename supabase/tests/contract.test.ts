@@ -318,6 +318,7 @@ Deno.test("AYHEM scanned PDF OCR: local bounded page rendering and private prove
 Deno.test("AYHEM native Android: provider memory sharing is disabled by default and memory deletion requires confirmation", async () => {
   const source = await read("native-android/app/src/main/java/tn/ayhem/ai/MainActivity.kt");
   includes(source, "val allowMemorySharing = false", "Android must keep provider memory sharing disabled by default");
+  includes(source, "مشاركة ذاكرتك الخاصة مع مزوّد الذكاء الاصطناعي متوقفة افتراضياً.", "Android must accurately describe the default-off provider memory-sharing state");
   includes(source, "if (allowMemorySharing)", "Android must attach memory context only when sharing is explicitly enabled");
   includes(source, '.put("memory_sharing_consent", memorySharingConsent)', "Android must pass explicit consent to the server gateway");
   assert(!source.includes("onMemorySharingChange"), "Android must not expose a memory-sharing toggle");

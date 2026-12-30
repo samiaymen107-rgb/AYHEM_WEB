@@ -504,6 +504,6 @@ private fun AssistantScreen(
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (busy) "جارٍ الاتصال..." else "إرسال إلى AYHEM") }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
-        Text("تُستخدم ذاكرتك الخاصة تلقائياً ضمن سياق الإجابة.", color = Color(0xFF7898B4), fontSize = 10.sp)
+        Text("مشاركة ذاكرتك الخاصة مع مزوّد الذكاء الاصطناعي متوقفة افتراضياً.", color = Color(0xFF7898B4), fontSize = 10.sp)
     }
 }
